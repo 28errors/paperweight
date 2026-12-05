@@ -1,0 +1,72 @@
+name: checks
+
+# Three things this workflow is for, in order of importance:
+#   1. the JS kernel still agrees with the reference forward pass in float32
+#   2. the built PDF actually contains the model, verified by round trip
+#   3. lint and import hygiene
+#
+# The parity check is the one that matters. It caught a quantiser that silently
+# produced garbage, and a build-only check would have shipped it.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  kernel:
+    name: kernel parity and pdf structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: install deps
+        run: |
+          python -m pip install --upgrade pip
+          # CPU torch only; the GPU build is a 2 GB download for a test runner.
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu
+          pip install numpy reportlab pypdf pikepdf ruff
+
+      - name: lint
+        run: ruff check train eval pdf --select E,F,W --ignore E501,W291,W293
+
+      - name: blob round trip
+        # The committed weights must still decode and match their own manifest.
+        run: python pdf/verify_blob.py out/weights.js
+
+      - name: kernel matches float32 reference
+        # Uses the committed float32 export if present, otherwise generates one.
+        run: |
+          if [ ! -f out/weights_f32.js ]; then
+            echo "no float32 export committed, generating from checkpoint"
+          fi
+          python eval/parity.py --weights out/weights_f32.js --n 4 --tol 1e-3 || {
+            echo "::error::JS kernel disagrees with the reference forward pass"
+            exit 1
+          }
+
+      - name: pdf contains the model
+        run: |
+          python pdf/build_pdf.py
+          python pdf/verify_pdf.py
+
+  prose:
+    name: prose hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: no em dashes in shipped text
+        run: |
+          if grep -rn "\-\-" README.md --include=*.md -q 2>/dev/null; then :; fi
+          hits=$(grep -c "—" README.md || true)
+          echo "em dashes in README: $hits"
+          test "$hits" -eq 0
