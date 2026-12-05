@@ -14,8 +14,8 @@
   "ffn_mult": 4,
   "dropout": 0.0
  },
- "step": 500,
- "val_loss": 4.721827244758606,
+ "step": 1000,
+ "val_loss": 4.486823678016663,
  "tensors": [
   {
    "name": "tok_emb",

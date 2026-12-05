@@ -15,6 +15,22 @@ PUBLISH="${2:-}"
 CKPT="train/runs/$RUN/model.pt"
 [ -f "$CKPT" ] || { echo "FAIL: no checkpoint at $CKPT"; exit 1; }
 
+# Word-level checkpoints need their is_word flags at export time. Detect the
+# granularity from the vocab size rather than asking: 41 means characters,
+# thousands means words. Runs started before the flags were saved into the
+# checkpoint fall back to reading them from vocab.json.
+VOCAB_ARG=""
+VOCAB_SIZE=$("$PY" - <<PYEOF
+import torch
+st = torch.load("$CKPT", map_location="cpu", weights_only=False)
+print(len(st["vocab"]))
+PYEOF
+)
+if [ "${VOCAB_SIZE:-0}" -gt 100 ]; then
+  VOCAB_ARG="--vocab data/tokenized_word/vocab.json"
+  echo "word-level run detected (vocab $VOCAB_SIZE)"
+fi
+
 fail() { echo; echo "### FAIL: $*"; exit 1; }
 
 echo "### 1. checkpoint"
@@ -27,9 +43,9 @@ PYEOF
 
 echo
 echo "### 2. export int8 and float32"
-"$PY" train/export.py --ckpt "$CKPT" --mode int8 --out out/weights.js 2>&1 | tail -3 \
+"$PY" train/export.py --ckpt "$CKPT" --mode int8 --out out/weights.js $VOCAB_ARG 2>&1 | tail -3 \
   || fail "int8 export"
-"$PY" train/export.py --ckpt "$CKPT" --mode f32 --out out/weights_f32.js 2>&1 | tail -2 \
+"$PY" train/export.py --ckpt "$CKPT" --mode f32 --out out/weights_f32.js $VOCAB_ARG 2>&1 | tail -2 \
   || fail "f32 export"
 
 echo

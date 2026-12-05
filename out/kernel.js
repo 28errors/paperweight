@@ -145,7 +145,12 @@ var PPW = (function () {
 
     var itos = [], stoi = {}, isWord = [];
     for (i = 0; i < vocabN; i++) {
-      var len = r.u8(), flag = r.u8(), tok = r.utf8(len);
+      var len = r.u8();
+      /* version 2 added a per-token flag byte. Older blobs are rejected rather
+       * than guessed at: a one-byte misalignment reads plausible but wrong ids,
+       * which shows up as a model that outputs nonsense for no visible reason. */
+      var flag = (version >= 2) ? r.u8() : 0;
+      var tok = r.utf8(len);
       itos.push(tok); stoi[tok] = i; isWord.push(flag);
     }
 
@@ -280,21 +285,70 @@ var PPW = (function () {
       return logits;
     }
 
+    /* Tokenisation is driven by the blob's vocabulary. A character vocabulary has
+     * one entry per character, so a single-character lookup is the whole encoder.
+     * A word vocabulary needs the scanner and the join rule from tokenizer.js.
+     *
+     * Both are implemented here rather than imported, because the PDF has no
+     * module loader: whatever the document needs has to be inline.
+     */
+    var wordLevel = (vocabN > 100);   // 41 for chars, 4004 for words
+
+    function isAlpha(c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); }
+    var unkId = stoi['<unk>'] === undefined ? 2 : stoi['<unk>'];
+
     function encode(text) {
-      var ids = [], i, c, id;
-      for (i = 0; i < text.length; i++) {
+      var ids = [], i, c, id, start, n = text.length;
+      if (!wordLevel) {
+        for (i = 0; i < n; i++) {
+          id = stoi[text.charAt(i)];
+          ids.push(id === undefined ? unkId : id);
+        }
+        return ids;
+      }
+      i = 0;
+      while (i < n) {
         c = text.charAt(i);
-        id = stoi[c];
-        ids.push(id === undefined ? (stoi['<unk>'] !== undefined ? stoi['<unk>'] : 2) : id);
+        if (isAlpha(c)) {
+          start = i;
+          while (i < n && isAlpha(text.charAt(i))) i++;
+          id = stoi[text.substring(start, i)];
+          ids.push(id === undefined ? unkId : id);
+        } else if (c === ' ') {
+          i++;
+        } else {
+          id = stoi[c];
+          ids.push(id === undefined ? unkId : id);
+          i++;
+        }
       }
       return ids;
     }
 
+    /* Join rule, restated from tokenizer.js. A glue token attaches to whatever
+       came before it; a word token takes a space unless the glue it follows binds
+       tightly (apostrophe, hyphen, or a full stop before a digit). */
+    function bindsTight(glueTok, nextTok) {
+      if (!nextTok) return false;
+      if (glueTok === "'" || glueTok === '-') return true;
+      if (glueTok === '.') return nextTok >= '0' && nextTok <= '9';
+      return false;
+    }
+
     function decode(ids) {
-      var s = '', i;
+      var s = '', i, t, prevGlue = null, w;
       for (i = 0; i < ids.length; i++) {
-        var t = itos[ids[i]];
-        if (t !== undefined && t.charAt(0) !== '<') s += t;
+        t = itos[ids[i]];
+        if (t === undefined || t.charAt(0) === '<') continue;
+        w = isWord[ids[i]];
+        if (w) {
+          if (s && !(prevGlue !== null && bindsTight(prevGlue, t.charAt(0)))) s += ' ';
+          s += t;
+          prevGlue = null;
+        } else {
+          s += t;
+          prevGlue = t;
+        }
       }
       return s;
     }

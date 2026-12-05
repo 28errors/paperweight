@@ -90,7 +90,7 @@ def build_blob(state: dict, vocab: list[str], mode: str = "int8") -> tuple[bytes
     model.load_state_dict(state["state"])
     tensors = collect_tensors(model)
 
-    parts = [struct.pack("<4sBHH", b"PPW1", 1, len(vocab), len(tensors))]
+    parts = [struct.pack("<4sBHH", b"PPW1", 2, len(vocab), len(tensors))]
     # The dtype flag travels in the header rather than in a JS-side constant, so a
     # blob is self-describing and the loader cannot be handed the wrong one.
     parts.append(struct.pack("<6H", cfg.n_layer, cfg.n_head, cfg.d_model, cfg.ctx,

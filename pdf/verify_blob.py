@@ -15,10 +15,10 @@ from pathlib import Path
 def main() -> None:
     path = Path(sys.argv[1] if len(sys.argv) > 1 else "out/weights.js")
     src = path.read_text(encoding="utf-8")
-    m = re.search(r"PPW_B64\s*=\s*'([A-Za-z0-9+/=]+)'", src)
-    if not m:
+    master = re.search(r"PPW_B64\s*=\s*'([A-Za-z0-9+/=]+)'", src)
+    if not master:
         sys.exit(f"FAIL: no PPW_B64 literal in {path}")
-    blob = base64.b64decode(m.group(1))
+    blob = base64.b64decode(master.group(1))
 
     magic, version, vocab_n, n_tensor = struct.unpack_from("<4sBHH", blob, 0)
     if magic != b"PPW1":
@@ -28,10 +28,17 @@ def main() -> None:
     n_layer, n_head, d_model, ctx, ffn, dtype_flag = struct.unpack_from("<6H", blob, off)
     off += 12
 
-    vocab = []
+    # version 2 added a per-token is_word flag byte before the token bytes.
+    vocab, flags = [], []
     for _ in range(vocab_n):
         (n,) = struct.unpack_from("<B", blob, off)
         off += 1
+        if version >= 2:
+            (flag,) = struct.unpack_from("<B", blob, off)
+            off += 1
+            flags.append(flag)
+        else:
+            flags.append(0)
         vocab.append(blob[off:off + n].decode("utf-8"))
         off += n
 
@@ -61,9 +68,9 @@ def main() -> None:
     if bad:
         sys.exit(f"FAIL: {len(bad)} unusable scale factors, first {bad[0]}")
 
-    print(f"PASS {path.name}: {len(blob):,} bytes, {n_tensor} tensors, "
-          f"vocab {vocab_n}, d_model {d_model}, layers {n_layer}, ctx {ctx}, "
-          f"dtype {dtype}, {total_scales} scales")
+    print(f"PASS {path.name}: {len(blob):,} bytes, v{version}, {n_tensor} tensors, "
+          f"vocab {vocab_n} ({sum(flags)} words), d_model {d_model}, "
+          f"layers {n_layer}, ctx {ctx}, dtype {dtype}, {total_scales} scales")
 
 
 if __name__ == "__main__":
