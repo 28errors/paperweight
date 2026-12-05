@@ -61,6 +61,10 @@ def main() -> None:
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--data-dir", default="data/tokenized",
                     help="token directory: data/tokenized (char) or data/tokenized_word")
+    ap.add_argument("--resume", action="store_true",
+                    help="continue from train/runs/<run>/model.pt instead of starting over")
+    ap.add_argument("--ckpt-every", type=int, default=250,
+                    help="save a rolling checkpoint every N steps, not just on improvement")
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
 
@@ -80,19 +84,46 @@ def main() -> None:
 
     run_dir = ROOT / "train" / "runs" / args.run
     run_dir.mkdir(parents=True, exist_ok=True)
-    log = (run_dir / "metrics.jsonl").open("w", encoding="utf-8")
+
+    # Resume before the log is opened, so a resumed run appends rather than
+    # overwriting the history it is continuing from.
+    start_step, best = 0, float("inf")
+    # Prefer the rolling checkpoint over the best-only one: after a crash the
+    # rolling file is the closest thing to where the run actually stopped.
+    for name in ("last.pt", "model.pt"):
+        resume_path = run_dir / name
+        if args.resume and resume_path.exists():
+            ck = torch.load(resume_path, map_location="cpu", weights_only=False)
+            if ck["cfg"]["d_model"] != cfg.d_model or ck["cfg"]["n_layer"] != cfg.n_layer:
+                raise SystemExit(
+                    f"cannot resume: {name} is d={ck['cfg']['d_model']} "
+                    f"L={ck['cfg']['n_layer']}, args are d={cfg.d_model} L={cfg.n_layer}")
+            model.load_state_dict(ck["state"])
+            start_step = int(ck["step"])
+            best = float(ck["val_loss"])
+            print(json.dumps({"resumed_from": str(resume_path), "step": start_step,
+                              "val_loss": round(best, 4)}))
+            break
+    else:
+        if args.resume:
+            print(json.dumps({"resume_requested": True, "found": False,
+                              "note": "starting fresh"}))
+
+    log = (run_dir / "metrics.jsonl").open("a" if start_step else "w", encoding="utf-8")
     meta = {"args": vars(args), "n_params": n_params, "cfg": cfg.__dict__,
             "train_tokens": int(len(train_ids)), "val_tokens": int(len(val_ids)),
-            "torch": torch.__version__, "threads": torch.get_num_threads()}
+            "torch": torch.__version__, "threads": torch.get_num_threads(),
+            "start_step": start_step}
     (run_dir / "meta.json").write_text(json.dumps(meta, indent=1))
-    print(json.dumps({"n_params": n_params, "run_dir": str(run_dir)}))
+    print(json.dumps({"n_params": n_params, "run_dir": str(run_dir),
+                      "start_step": start_step}))
 
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.99),
                             weight_decay=0.01)
-    best = float("inf")
+    # `best` was set during resume and must not be reset here.
     t_start = time.time()
     ema = None
-    for step in range(1, args.steps + 1):
+    for step in range(start_step + 1, args.steps + 1):
         lr = args.lr * min(step / max(args.warmup, 1), 1.0) if step <= args.warmup else \
             args.lr * 0.5 * (1 + math.cos(math.pi * (step - args.warmup) /
                                           max(args.steps - args.warmup, 1)))
@@ -113,6 +144,21 @@ def main() -> None:
             log.write(json.dumps(rec) + "\n")
             log.flush()
             print(json.dumps(rec), flush=True)
+
+        # Rolling checkpoint, separate from the best-only one below. Without this
+        # a power cut loses everything since the last improvement, which is exactly
+        # what happened: 4 hours of wall clock, back to step zero.
+        if args.ckpt_every and step % args.ckpt_every == 0 and step != start_step:
+            torch.save({
+                "state": model.state_dict(),
+                "cfg": cfg.__dict__,
+                "vocab": vocab["itos"],
+                "is_word": vocab.get("is_word"),
+                "step": step,
+                "val_loss": best if best != float("inf") else float(ema),
+                "n_params": n_params,
+                "rolling": True,
+            }, run_dir / "last.pt")
 
         if step % args.eval_every == 0 or step == args.steps:
             ev = evaluate(model, val_ids, args.ctx, args.eval_batches, args.batch, gen)

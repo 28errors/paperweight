@@ -21,9 +21,16 @@ def eta(run: str) -> str:
            if "elapsed_s" in d and d.get("step", 0) > 0]
     if len(pts) < 2:
         return f"{run}: not enough points"
-    # Rate over the most recent stretch, which reflects current CPU contention.
     recent = pts[-40:] if len(pts) > 40 else pts
-    per_step = (recent[-1][1] - recent[0][1]) / (recent[-1][0] - recent[0][0])
+    # elapsed_s is seconds since THIS process started, so a resumed run resets it
+    # to zero mid-log. A negative delta means a restart happened; fall back to a
+    # wide window and skip the discontinuity.
+    recent = [p for p in recent if p[1] >= 0]
+    deltas = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(recent, recent[1:])]
+    good = [(ds, dt) for ds, dt in deltas if ds > 0 and dt > 0]
+    if not good:
+        return f"{run}: cannot estimate rate across a restart"
+    per_step = sum(dt for _, dt in good) / sum(ds for ds, _ in good)
     meta = json.loads((path.parent / "meta.json").read_text())
     total = meta["args"]["steps"]
     done = pts[-1][0]
