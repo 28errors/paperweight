@@ -1,5 +1,18 @@
 # paperweight
 
+> ## ⚠️ Live demo temporarily offline
+>
+> **Currently retraining the model on my machine.** The hosted demo and the
+> committed `paperweight.pdf` both point at the old 110K-parameter checkpoint, so
+> showing them right now would misrepresent the project.
+>
+> **The 744K word-level model is at step 4,050 of 20,000, roughly 11 hours of CPU
+> left.** When it finishes I rebuild the weights, re-run parity and rebuild the PDF
+> in one pass, then bring the demo back up.
+>
+> Everything else works and is verifiable now: `docs/VERIFYING.md` has the commands
+> to check the port, the retrieval parity and the shipped bytes without the demo.
+
 A language model and a search index, both printed inside a single PDF file.
 
 Open the PDF, type a question, and the document finds the passage that answers it,
@@ -7,8 +20,8 @@ finishes the thought, and tells you which page it used. There is no server, no A
 key, no model download. The weights are base64 text on the pages, and the inference
 code is JavaScript embedded in the same file, so your PDF reader does the work.
 
-**[Try it in a browser](https://28errors.github.io/paperweight/)** (the same files, no
-Acrobat needed) or open `pdf/paperweight.pdf` in Acrobat Reader.
+**Browser demo:** offline while the model retrains, see the notice above.
+Or open `pdf/paperweight.pdf` in Acrobat Reader.
 
 ---
 
@@ -251,7 +264,8 @@ build_pdf, verify_pdf.
 
 ## Running it
 
-**Browser demo**, no install and no network:
+**Browser demo**, no install and no network. The hosted copy is down while the model
+retrains, so run it locally:
 
 ```bash
 python -m http.server -d web 8000
