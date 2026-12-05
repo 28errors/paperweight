@@ -206,7 +206,7 @@ function ppwGo(n) {{
   try {{
     var p = ppwField('prompt').value || '';
     var t0 = new Date().getTime();
-    var r = PPWENGINE.generate(p, n || PPWMAXNEW || 40, 1);
+    var r = PPWENGINE.generate(p, n || PPWMAXNEW || 40, 0.8, 8);
     var dt = new Date().getTime() - t0;
     ppwField('output').value = r.text;
     ppwField('diag').value = 'tokens=' + r.tokens + '  ctx=' +

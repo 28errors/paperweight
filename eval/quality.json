@@ -1,0 +1,111 @@
+{
+ "ckpt": "train/runs/v2/model.pt",
+ "step": 5000,
+ "params": 364032,
+ "per_book": [
+  {
+   "book": "74",
+   "windows": 400,
+   "loss": 1.5003,
+   "ppl": 4.483,
+   "top1": 0.5441,
+   "split": "val"
+  },
+  {
+   "book": "98",
+   "windows": 400,
+   "loss": 1.3743,
+   "ppl": 3.952,
+   "top1": 0.5696,
+   "split": "val"
+  },
+  {
+   "book": "11",
+   "windows": 400,
+   "loss": 1.3157,
+   "ppl": 3.727,
+   "top1": 0.5904,
+   "split": "train"
+  },
+  {
+   "book": "1260",
+   "windows": 400,
+   "loss": 1.3914,
+   "ppl": 4.02,
+   "top1": 0.565,
+   "split": "train"
+  },
+  {
+   "book": "1342",
+   "windows": 400,
+   "loss": 1.2755,
+   "ppl": 3.581,
+   "top1": 0.5997,
+   "split": "train"
+  },
+  {
+   "book": "1661",
+   "windows": 400,
+   "loss": 1.3235,
+   "ppl": 3.756,
+   "top1": 0.5839,
+   "split": "train"
+  },
+  {
+   "book": "2600",
+   "windows": 400,
+   "loss": 1.2337,
+   "ppl": 3.434,
+   "top1": 0.6152,
+   "split": "train"
+  },
+  {
+   "book": "2701",
+   "windows": 400,
+   "loss": 1.4753,
+   "ppl": 4.373,
+   "top1": 0.5473,
+   "split": "train"
+  },
+  {
+   "book": "345",
+   "windows": 400,
+   "loss": 1.3122,
+   "ppl": 3.714,
+   "top1": 0.5877,
+   "split": "train"
+  },
+  {
+   "book": "84",
+   "windows": 400,
+   "loss": 1.2984,
+   "ppl": 3.663,
+   "top1": 0.5892,
+   "split": "train"
+  }
+ ],
+ "held_out_mean_ppl": 4.217,
+ "samples": [
+  {
+   "prompt": "alice was",
+   "text": " only but that i would hardly come on his brights to be despite in the reach of the distinguisherian iviidual and solati"
+  },
+  {
+   "prompt": "the queen",
+   "text": " of the sunday i would happen something that those that may stopped any early see were to see these slumber. it had been"
+  },
+  {
+   "prompt": "she had",
+   "text": " now say than it, was a battle said he is a dog-delicate from the coach man to be the surprise, that sudden blanck of th"
+  },
+  {
+   "prompt": "in the",
+   "text": " mouths, when i would be a long and flankel for me, and the streets and dark some that we were steadily and difference b"
+  },
+  {
+   "prompt": "the white rabbit",
+   "text": " of pretty accomproachamed me not and disappointment blushing opened by help to so best, but i went on: i stoppped that "
+  }
+ ],
+ "temperature": 0.8
+}

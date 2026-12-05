@@ -1,186 +1,262 @@
 {
  "mode": "int8",
  "dtype": "i1",
- "n_params": 110784,
- "n_tensors": 26,
+ "n_params": 364032,
+ "n_tensors": 38,
  "vocab_size": 41,
- "blob_bytes": 116799,
+ "blob_bytes": 376607,
  "cfg": {
   "vocab_size": 41,
-  "n_layer": 2,
-  "n_head": 4,
-  "d_model": 64,
-  "ctx": 128,
+  "n_layer": 3,
+  "n_head": 6,
+  "d_model": 96,
+  "ctx": 256,
   "ffn_mult": 4,
   "dropout": 0.0
  },
- "step": 2000,
- "val_loss": 1.5077513376871745,
+ "step": 4000,
+ "val_loss": 1.4501189529895782,
  "tensors": [
   {
    "name": "tok_emb",
    "shape": [
     41,
-    64
+    96
    ]
   },
   {
    "name": "pos_emb",
    "shape": [
-    128,
-    64
+    256,
+    96
    ]
   },
   {
    "name": "b0.ln1_w",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b0.ln1_b",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b0.attn_w",
    "shape": [
-    192,
-    64
+    288,
+    96
    ]
   },
   {
    "name": "b0.attn_b",
    "shape": [
-    192
+    288
    ]
   },
   {
    "name": "b0.proj_w",
    "shape": [
-    64,
-    64
+    96,
+    96
    ]
   },
   {
    "name": "b0.proj_b",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b0.ln2_w",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b0.ln2_b",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b0.ff1_w",
    "shape": [
-    256,
-    64
+    384,
+    96
    ]
   },
   {
    "name": "b0.ff1_b",
    "shape": [
-    256
+    384
    ]
   },
   {
    "name": "b0.ff2_w",
    "shape": [
-    64,
-    256
+    96,
+    384
    ]
   },
   {
    "name": "b0.ff2_b",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b1.ln1_w",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b1.ln1_b",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b1.attn_w",
    "shape": [
-    192,
-    64
+    288,
+    96
    ]
   },
   {
    "name": "b1.attn_b",
    "shape": [
-    192
+    288
    ]
   },
   {
    "name": "b1.proj_w",
    "shape": [
-    64,
-    64
+    96,
+    96
    ]
   },
   {
    "name": "b1.proj_b",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b1.ln2_w",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b1.ln2_b",
    "shape": [
-    64
+    96
    ]
   },
   {
    "name": "b1.ff1_w",
    "shape": [
-    256,
-    64
+    384,
+    96
    ]
   },
   {
    "name": "b1.ff1_b",
    "shape": [
-    256
+    384
    ]
   },
   {
    "name": "b1.ff2_w",
    "shape": [
-    64,
-    256
+    96,
+    384
    ]
   },
   {
    "name": "b1.ff2_b",
    "shape": [
-    64
+    96
+   ]
+  },
+  {
+   "name": "b2.ln1_w",
+   "shape": [
+    96
+   ]
+  },
+  {
+   "name": "b2.ln1_b",
+   "shape": [
+    96
+   ]
+  },
+  {
+   "name": "b2.attn_w",
+   "shape": [
+    288,
+    96
+   ]
+  },
+  {
+   "name": "b2.attn_b",
+   "shape": [
+    288
+   ]
+  },
+  {
+   "name": "b2.proj_w",
+   "shape": [
+    96,
+    96
+   ]
+  },
+  {
+   "name": "b2.proj_b",
+   "shape": [
+    96
+   ]
+  },
+  {
+   "name": "b2.ln2_w",
+   "shape": [
+    96
+   ]
+  },
+  {
+   "name": "b2.ln2_b",
+   "shape": [
+    96
+   ]
+  },
+  {
+   "name": "b2.ff1_w",
+   "shape": [
+    384,
+    96
+   ]
+  },
+  {
+   "name": "b2.ff1_b",
+   "shape": [
+    384
+   ]
+  },
+  {
+   "name": "b2.ff2_w",
+   "shape": [
+    96,
+    384
+   ]
+  },
+  {
+   "name": "b2.ff2_b",
+   "shape": [
+    96
    ]
   }
  ]

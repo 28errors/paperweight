@@ -1,10 +1,77 @@
 {
- "source": "Project Gutenberg #11, Alice's Adventures in Wonderland",
- "normalised_chars": 142653,
+ "source": "Project Gutenberg, public domain",
+ "split": "by book, no text from a val book appears in train",
+ "val_books": [
+  "74",
+  "98"
+ ],
+ "books": [
+  {
+   "book": "11",
+   "chars": 142653,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "1260",
+   "chars": 1017642,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "1342",
+   "chars": 716432,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "1661",
+   "chars": 558711,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "2600",
+   "chars": 3189932,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "2701",
+   "chars": 1213588,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "345",
+   "chars": 835683,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "74",
+   "chars": 389860,
+   "used": true,
+   "split": "val"
+  },
+  {
+   "book": "84",
+   "chars": 418044,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "98",
+   "chars": 753299,
+   "used": true,
+   "split": "val"
+  }
+ ],
+ "normalised_chars": 9235844,
  "vocab_size": 41,
- "distinct_chars_used": 38,
- "train_tokens": 128388,
- "val_tokens": 14265,
+ "train_tokens": 8092685,
+ "val_tokens": 1143159,
+ "val_frac": 0.1238,
  "vocab": [
   "<pad>",
   "<bos>",

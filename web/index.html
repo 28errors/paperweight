@@ -107,7 +107,7 @@
     btn.disabled = true;
     try {
       var t0 = performance.now();
-      var res = engine.generate(promptEl.value, 60, 1);
+      var res = engine.generate(promptEl.value, 220, 0.8, 8);
       var dt = performance.now() - t0;
       out.textContent = res.text;
       out.insertAdjacentHTML('beforeend', '<span class="cursor"></span>');

@@ -305,18 +305,63 @@ var PPW = (function () {
       return best;
     }
 
-    /* Generate: greedy by default, temperature if supplied. */
-    function generate(prompt, maxNew, temperature) {
+    /* Temperature sampling. Greedy argmax loops: it always returns to the same
+       attractor, so you get "the three was now the three was now". Dividing the
+       logits by T and drawing from the resulting distribution fixes that, and
+       top-k truncation keeps it from picking something absurd.
+
+       Deterministic by default: seed is fixed so the demo does not look different
+       every click, and so the counts reported are reproducible. */
+    var rngState = 123456789;
+    function rand() {
+      /* xorshift32, because Math.random is not in every Acrobat build */
+      rngState ^= rngState << 13; rngState >>>= 0;
+      rngState ^= rngState >> 17;
+      rngState ^= rngState << 5;  rngState >>>= 0;
+      return rngState / 4294967296;
+    }
+
+    function sample(a, temperature, topK) {
+      var i, idx = [], n = a.length;
+      if (!temperature || temperature <= 0) return argmax(a);
+
+      var maxv = -Infinity;
+      for (i = 0; i < n; i++) if (a[i] > maxv) maxv = a[i];
+      var probs = mkMat(n), sum = 0;
+      for (i = 0; i < n; i++) { probs[i] = Math.exp((a[i] - maxv) / temperature); sum += probs[i]; }
+      for (i = 0; i < n; i++) probs[i] /= sum;
+
+      if (topK && topK < n) {
+        var order = [];
+        for (i = 0; i < n; i++) order.push(i);
+        order.sort(function (x, y) { return probs[y] - probs[x]; });
+        var cut = probs[order[topK]];
+        var s2 = 0;
+        for (i = 0; i < n; i++) {
+          if (probs[i] < cut) probs[i] = 0;
+          s2 += probs[i];
+        }
+        for (i = 0; i < n; i++) probs[i] /= s2;
+      }
+
+      var r = rand(), acc = 0;
+      for (i = 0; i < n; i++) {
+        acc += probs[i];
+        if (r <= acc) return i;
+      }
+      return n - 1;
+    }
+
+    /* Generate. temperature <= 0 means greedy, which is what the parity tests use
+       because they need determinism. The demo asks for 0.8 with top-k 8. */
+    function generate(prompt, maxNew, temperature, topK) {
       var ids = encode(prompt), steps = 0, out = [];
-      var T = Math.min(ids.length, ctx);
-      if (ids.length > ctx) ids = ids.slice(ids.length - ctx); else T = ids.length;
+      if (ids.length > ctx) ids = ids.slice(ids.length - ctx);
       while (steps < maxNew) {
         var logits = forward(ids);
-        var next;
-        if (temperature && temperature > 0 && temperature !== 1) {
-          for (var i = 0; i < logits.length; i++) logits[i] = logits[i] / temperature;
-        }
-        next = argmax(logits);
+        var next = (temperature && temperature > 0)
+          ? sample(logits, temperature, topK || 0)
+          : argmax(logits);
         ids.push(next);
         if (ids.length > ctx) ids = ids.slice(ids.length - ctx);
         var ch = itos[next];
@@ -324,7 +369,7 @@ var PPW = (function () {
         out.push(ch);
         steps++;
       }
-      return { text: out.join(''), tokens: steps, logits: null };
+      return { text: out.join(''), tokens: steps };
     }
 
     return {
