@@ -28,7 +28,7 @@
    ]
   ],
   "retrieval systems": [
-   11,
+   13,
    [
     "bm25",
     "retrieval",
@@ -36,10 +36,11 @@
    ]
   ],
   "RAG": [
-   3,
+   5,
    [
     "citation",
-    "rag"
+    "rag",
+    "retrieval-augmented"
    ]
   ],
   "LLM": [
@@ -117,5 +118,5 @@
   "'delve'/'crucial'/'seamless'": 0,
   "exclamation marks": 0
  },
- "words": 1916
+ "words": 1976
 }

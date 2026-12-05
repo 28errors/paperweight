@@ -47,6 +47,12 @@ you fluent nonsense. Give it a relevant passage and it only has to continue text
 that's already in front of it, which is the one thing it does well. Retrieval isn't a
 bolt-on here, it's what makes the generation usable at this size.
 
+People call this pattern RAG. The interesting difference is that the usual version
+assumes a vector database and an embedding model you can call over the network, and I
+have neither available. It's BM25 over 420 passages, scored in a few thousand integer
+comparisons inside the PDF reader, so the whole retrieval-augmented pipeline fits in a
+file you can email.
+
 ```
 your question --> BM25 over 420 passages --> best passage --> transformer --> answer
                         |                          |
