@@ -2,16 +2,20 @@ __pycache__/
 *.pyc
 .venv/
 train/runs/
-docs/
 data/pdfs/
 data/alice_raw.txt
 out/weights_meta.json
-out/build_info.json
 eval/parity_result.json
 eval/report.json
-pdf/paperweight.pdf
 out/weights_f32.js
 eval/parity_f32.json
 eval/generate_result.json
 data/tokenized_word/*.npy
 data/pg*.txt
+README-OLD.md
+docs/README-OLD.md
+
+# The built PDF is committed on purpose: it is the artifact this project is about,
+# and a README that cannot show its own deliverable is a weak README. It is 350 KB.
+# Rebuild with: python pdf/build_pdf.py
+

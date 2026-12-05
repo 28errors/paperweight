@@ -112,7 +112,10 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
         "same PDF, quantised int8, and run through a transformer forward pass inside",
         "your PDF reader.",
         "",
-        "Type a few words, then click Complete. Requires Acrobat Reader or Acrobat Pro",
+        "Ask finds the passage in this document that answers your question and cites it.",
+        "Plain just continues your text with no grounding, for comparison.",
+        "",
+        "Requires Acrobat Reader or Acrobat Pro.",
         "(PDF JavaScript does not run in Chrome, Firefox, or pdf.js).",
         "",
         f"Embedded weights: {len(rows)} rows of base64, {len(b64) // 1024} KiB",
@@ -182,8 +185,8 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
 
     c.setFont("Helvetica-Oblique", 7)
     c.drawString(lm, 14 * mm,
-                 "Weights are int8, symmetric per-tensor quantised, printed as base64. "
-                 "Second implementation of the forward pass: out/kernel.js.")
+                 "Weights are int8, symmetric per-row quantised, printed as base64. "
+                 "Retrieval index and inference kernel are embedded in this file too.")
 
     # ---- weight pages ------------------------------------------------------
     c.showPage()

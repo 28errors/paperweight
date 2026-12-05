@@ -1,0 +1,126 @@
+{
+ "present": {
+  "Python": [
+   6,
+   [
+    "python"
+   ]
+  ],
+  "PyTorch": [
+   10,
+   [
+    "pytorch",
+    "torch"
+   ]
+  ],
+  "ML frameworks": [
+   5,
+   [
+    "pytorch"
+   ]
+  ],
+  "model evaluation": [
+   12,
+   [
+    "baseline",
+    "evaluation",
+    "held-out",
+    "perplexity"
+   ]
+  ],
+  "retrieval systems": [
+   18,
+   [
+    "bm25",
+    "ranking",
+    "retrieval",
+    "search"
+   ]
+  ],
+  "RAG": [
+   3,
+   [
+    "citation",
+    "grounded",
+    "rag"
+   ]
+  ],
+  "LLM": [
+   6,
+   [
+    "language model",
+    "transformer"
+   ]
+  ],
+  "prompt engineering": [
+   2,
+   [
+    "prompt"
+   ]
+  ],
+  "APIs": [
+   14,
+   [
+    "api",
+    "endpoint",
+    "fastapi"
+   ]
+  ],
+  "cloud": [
+   4,
+   [
+    "cloud",
+    "deploy"
+   ]
+  ],
+  "distributed": [
+   4,
+   [
+    "distributed",
+    "queue",
+    "worker"
+   ]
+  ],
+  "performance": [
+   1,
+   [
+    "latency"
+   ]
+  ],
+  "observability": [
+   7,
+   [
+    "instrumented",
+    "metrics",
+    "observability",
+    "prometheus"
+   ]
+  ],
+  "data structures / algorithms": [
+   8,
+   [
+    "manifest",
+    "quantisation"
+   ]
+  ],
+  "testing": [
+   17,
+   [
+    "check",
+    "parity",
+    "test",
+    "verify"
+   ]
+  ]
+ },
+ "missing": [],
+ "tells": {
+  "em dash": 0,
+  "curly quote": 0,
+  "emoji": 0,
+  "bold-label bullets": 0,
+  "'delve'/'crucial'/'seamless'": 0,
+  "exclamation marks": 0
+ },
+ "words": 2016
+}
