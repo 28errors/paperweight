@@ -1,0 +1,86 @@
+{
+ "granularity": "word",
+ "source": "Project Gutenberg, public domain",
+ "split": "by book, no text from a val book appears in train",
+ "val_books": [
+  "74",
+  "98"
+ ],
+ "vocab_size": 4004,
+ "total_tokens": 2052807,
+ "train_tokens": 1789624,
+ "val_tokens": 263183,
+ "oov_rate": 0.0771,
+ "books": [
+  {
+   "book": "11",
+   "chars": 142655,
+   "tokens": 35441,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "1260",
+   "chars": 1017678,
+   "tokens": 233263,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "1342",
+   "chars": 716994,
+   "tokens": 153906,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "1661",
+   "chars": 559049,
+   "tokens": 128694,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "2600",
+   "chars": 3191011,
+   "tokens": 692558,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "2701",
+   "chars": 1214551,
+   "tokens": 264554,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "345",
+   "chars": 836343,
+   "tokens": 195243,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "74",
+   "chars": 389880,
+   "tokens": 92260,
+   "used": true,
+   "split": "val"
+  },
+  {
+   "book": "84",
+   "chars": 418237,
+   "tokens": 85965,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "98",
+   "chars": 753317,
+   "tokens": 170923,
+   "used": true,
+   "split": "val"
+  }
+ ]
+}

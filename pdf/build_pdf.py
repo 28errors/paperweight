@@ -236,7 +236,7 @@ def main() -> None:
     ap.add_argument("--weights", default=str(ROOT / "out" / "weights.js"))
     ap.add_argument("--kernel", default=str(ROOT / "out" / "kernel.js"))
     ap.add_argument("--out", default=str(OUT / "paperweight.pdf"))
-    ap.add_argument("--max-new", type=int, default=40)
+    ap.add_argument("--max-new", type=int, default=120)
     args = ap.parse_args()
     info = build(Path(args.weights), Path(args.kernel), Path(args.out), args.max_new)
     (OUT / "build_info.json").write_text(json.dumps(info, indent=1), encoding="utf-8")

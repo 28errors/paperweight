@@ -59,6 +59,8 @@ def main() -> None:
     ap.add_argument("--eval-batches", type=int, default=20)
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--threads", type=int, default=0)
+    ap.add_argument("--data-dir", default="data/tokenized",
+                    help="token directory: data/tokenized (char) or data/tokenized_word")
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
 
@@ -67,9 +69,10 @@ def main() -> None:
     torch.manual_seed(args.seed)
     gen = np.random.default_rng(args.seed)
 
-    train_ids = np.load(TOK / "train.npy")
-    val_ids = np.load(TOK / "val.npy")
-    vocab = json.loads((TOK / "vocab.json").read_text())
+    tok_dir = ROOT / args.data_dir
+    train_ids = np.load(tok_dir / "train.npy")
+    val_ids = np.load(tok_dir / "val.npy")
+    vocab = json.loads((tok_dir / "vocab.json").read_text())
     cfg = Config(vocab_size=len(vocab["itos"]), n_layer=args.n_layer, n_head=args.n_head,
                  d_model=args.d_model, ctx=args.ctx)
     model = TinyGPT(cfg)

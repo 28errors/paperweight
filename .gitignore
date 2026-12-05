@@ -13,3 +13,5 @@ pdf/paperweight.pdf
 out/weights_f32.js
 eval/parity_f32.json
 eval/generate_result.json
+data/tokenized_word/*.npy
+data/pg*.txt
