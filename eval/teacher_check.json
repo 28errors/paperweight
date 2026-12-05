@@ -1,0 +1,16 @@
+[
+ {
+  "model": "distilgpt2",
+  "tokens": 20000,
+  "chars": 82654,
+  "loss_per_token": 4.3733,
+  "bits_per_char": 1.5243
+ },
+ {
+  "model": "gpt2",
+  "tokens": 20000,
+  "chars": 82654,
+  "loss_per_token": 3.9921,
+  "bits_per_char": 1.3914
+ }
+]

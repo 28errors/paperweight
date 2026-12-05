@@ -437,6 +437,27 @@ var PPW = (function () {
         return (temperature && temperature > 0)
           ? sample(logits, temperature, topK || 0)
           : argmax(logits);
+      },
+      /* Generate continuing from an explicit id list, used by grounded mode where
+         the prompt is a retrieved passage rather than the user's words.
+         Returns the raw token ids as well as text, because a word-level caller
+         has to run them back through decode() to get spaces and punctuation
+         attached correctly. Joining itos directly here produced "arenotatall". */
+      generateFromIds: function (ids, maxNew, temperature, topK) {
+        var cur = ids.slice(0), outIds = [], steps = 0;
+        if (cur.length > ctx) cur = cur.slice(cur.length - ctx);
+        while (steps < maxNew) {
+          var next = (temperature && temperature > 0)
+            ? sample(forward(cur), temperature, topK || 0)
+            : argmax(forward(cur));
+          cur.push(next);
+          if (cur.length > ctx) cur = cur.slice(cur.length - ctx);
+          var ch = itos[next];
+          if (ch === undefined || ch.charAt(0) === '<') break;
+          outIds.push(next);
+          steps++;
+        }
+        return { ids: outIds, text: decode(outIds), tokens: steps };
       }
     };
   }

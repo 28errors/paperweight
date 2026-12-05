@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>paperweight: a language model in a PDF</title>
+<style>
+  :root { --ink:#14161a; --mut:#666c78; --line:#dfe3ea; --bg:#fbfbfd; --acc:#1d4ed8; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px; background:var(--bg); color:var(--ink);
+         font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:860px; margin:0 auto; }
+  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.3px; }
+  p.sub { color:var(--mut); margin:0 0 22px; font-size:14px; }
+  label { display:block; font-weight:600; font-size:12.5px; letter-spacing:.3px;
+          text-transform:uppercase; color:var(--mut); margin:18px 0 6px; }
+  input[type=text] { width:100%; padding:11px 13px; font:15px/1.4 ui-monospace,monospace;
+          border:1px solid var(--line); border-radius:7px; background:#fff; }
+  input[type=text]:focus { outline:2px solid var(--acc); outline-offset:-1px; border-color:transparent; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  button { font:600 14px ui-sans-serif,system-ui; padding:9px 18px; border-radius:7px;
+           border:1px solid var(--acc); background:var(--acc); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  #out { min-height:104px; padding:13px; border:1px solid var(--line); border-radius:7px;
+         background:#fff; font:15px/1.55 ui-monospace,monospace; white-space:pre-wrap;
+         word-break:break-word; }
+  #out .cursor { display:inline-block; width:8px; height:17px; background:var(--acc);
+         animation:blink 1s steps(2,start) infinite; vertical-align:-3px; }
+  @keyframes blink { to { visibility:hidden; } }
+  .stat { display:flex; gap:26px; flex-wrap:wrap; margin-top:14px; font-size:12.5px;
+          color:var(--mut); }
+  .stat b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  .note { margin-top:26px; padding-top:16px; border-top:1px solid var(--line);
+          font-size:12.5px; color:var(--mut); }
+  code { font:12.5px ui-monospace,monospace; background:#eef1f6; padding:1px 5px; border-radius:4px; }
+  #err { color:#b42318; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>paperweight</h1>
+  <p class="sub">A 110,784-parameter character-level transformer. Its int8 weights are printed
+  as text on 18 pages of <code>paperweight.pdf</code>, and this page runs the
+  <em>same</em> ES5 kernel that the PDF embeds.</p>
+
+  <label for="prompt">Prompt</label>
+  <input id="prompt" type="text" value="alice was" autocomplete="off" spellcheck="false">
+  <div class="row">
+    <button id="go">Complete</button>
+    <button id="clear" class="ghost">Clear</button>
+    <span id="err"></span>
+  </div>
+
+  <label>Completion</label>
+  <div id="out"><span class="cursor"></span></div>
+
+  <div class="stat">
+    <span>tokens <b id="s-tok">0</b></span>
+    <span>elapsed <b id="s-ms">, </b></span>
+    <span>ms/token <b id="s-mpt">, </b></span>
+    <span>ctx <b id="s-ctx">, </b></span>
+    <span>d_model <b id="s-d">, </b></span>
+    <span>layers <b id="s-l">, </b></span>
+  </div>
+
+  <div class="note">
+    Trained from scratch on <em>Alice's Adventures in Wonderland</em> (Project Gutenberg, public
+    domain) on a CPU. Quantised to int8, decoded by a hand-written base64 parser, Acrobat's PDF
+    JavaScript has no <code>atob</code>. Every number above is measured at runtime, not asserted.
+  </div>
+</div>
+
+<script src="weights.js"></script>
+<script src="kernel.js"></script>
+<script>
+(function () {
+  var engine, out, errEl, promptEl, btn;
+
+  function init() {
+    out = document.getElementById('out');
+    errEl = document.getElementById('err');
+    promptEl = document.getElementById('prompt');
+    btn = document.getElementById('go');
+    try {
+      engine = PPW.buildEngine(PPW_B64);
+      document.getElementById('s-ctx').textContent = engine.cfg.ctx;
+      document.getElementById('s-d').textContent = engine.cfg.dModel;
+      document.getElementById('s-l').textContent = engine.cfg.nLayer;
+      btn.addEventListener('click', run);
+      promptEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') run();
+      });
+      document.getElementById('clear').addEventListener('click', function () {
+        out.innerHTML = '<span class="cursor"></span>';
+        ['s-tok','s-ms','s-mpt'].forEach(function (id) {
+          document.getElementById(id).textContent = id === 's-tok' ? '0' : ', ';
+        });
+      });
+    } catch (e) {
+      errEl.textContent = 'init failed: ' + e.message;
+    }
+  }
+
+  function run() {
+    errEl.textContent = '';
+    btn.disabled = true;
+    try {
+      var t0 = performance.now();
+      var res = engine.generate(promptEl.value, 220, 0.8, 8);
+      var dt = performance.now() - t0;
+      out.textContent = res.text;
+      out.insertAdjacentHTML('beforeend', '<span class="cursor"></span>');
+      document.getElementById('s-tok').textContent = res.tokens;
+      document.getElementById('s-ms').textContent = Math.round(dt);
+      document.getElementById('s-mpt').textContent =
+        res.tokens ? (dt / res.tokens).toFixed(1) : ', ';
+    } catch (e) {
+      errEl.textContent = 'generation failed: ' + e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else { init(); }
+})();
+</script>
+</body>
+</html>

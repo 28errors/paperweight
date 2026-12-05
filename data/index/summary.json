@@ -1,0 +1,14 @@
+{
+ "passages": 420,
+ "distinct_terms": 2322,
+ "avg_words_per_passage": 45.92,
+ "total_chars": 110112,
+ "books": [
+  "11",
+  "1260",
+  "1342",
+  "1661",
+  "2600",
+  "2701"
+ ]
+}

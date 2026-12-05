@@ -31,7 +31,8 @@ def wrap_for_pdf(s: str, width: int) -> list[str]:
     return textwrap.wrap(s, width=width) or [""]
 
 
-def add_button(pdf, rect, page_w, page_h, max_new: int) -> None:
+def add_button(pdf, rect, page_w, page_h, max_new: int, name: str = "go",
+               label: str = "Complete", call: str = "ppwGo") -> None:
     """Attach a clickable widget with a /A JavaScript action.
 
     reportlab 5 has no pushbutton in AcroForm, so the annotation is built by hand
@@ -43,19 +44,19 @@ def add_button(pdf, rect, page_w, page_h, max_new: int) -> None:
     x, y, w_, h_ = rect
     action = pikepdf.Dictionary(
         S=pikepdf.Name("/JavaScript"),
-        JS=pdf.make_stream(f"ppwGo({max_new});".encode("utf-8")),
+        JS=pdf.make_stream(f"{call}({max_new});".encode("utf-8")),
     )
     widget = pdf.make_indirect(pikepdf.Dictionary(
         Type=pikepdf.Name("/Annot"),
         Subtype=pikepdf.Name("/Widget"),
         FT=pikepdf.Name("/Btn"),
         F=4,                               # /Print
-        T=pikepdf.String("go"),
-        TU=pikepdf.String("Complete"),
+        T=pikepdf.String(name),
+        TU=pikepdf.String(label),
         Rect=pikepdf.Array([x, y, x + w_, y + h_]),
         P=pdf.pages[0].obj,
         A=action,
-        MK=pikepdf.Dictionary(CA=pikepdf.String("Complete")),
+        MK=pikepdf.Dictionary(CA=pikepdf.String(label)),
     ))
     page = pdf.pages[0]
     if "/Annots" not in page.obj:
@@ -71,9 +72,19 @@ def add_button(pdf, rect, page_w, page_h, max_new: int) -> None:
     pdf.Root.AcroForm.Fields.append(widget)
 
 
-def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
+def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
+          index_json: Path | None = None) -> dict:
     wjs = weights_js.read_text(encoding="utf-8")
     kjs = kernel_js.read_text(encoding="utf-8")
+
+    # Retrieval lives in the same document: the index and the three ES5 modules
+    # that use it are concatenated into the same script stream as the weights.
+    ret_js = (ROOT / "out" / "retrieval.js").read_text(encoding="utf-8")
+    ground_js = (ROOT / "out" / "grounded.js").read_text(encoding="utf-8")
+    idx_path = index_json or (ROOT / "data" / "index" / "index.json")
+    idx_obj = json.loads(idx_path.read_text(encoding="utf-8"))
+    idx_js = ("/* paperweight retrieval index */\n"
+              "var PPW_IDX = " + json.dumps(idx_obj, separators=(",", ":")) + ";\n")
 
     # Split the single long base64 line into printable rows. The JS side strips
     # whitespace inside the base64 string (see b64decode: `if v === undefined
@@ -125,13 +136,17 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
     )
     # reportlab has no pushbutton, so it is drawn here and attached as a real
     # widget annotation with a /A JavaScript action further down.
-    btn_rect = (lm + prompt_rect[2] + 8 * mm, prompt_rect[1] + 4 * mm,
-                34 * mm, 9 * mm)
-    c.setFillColorRGB(0.11, 0.31, 0.85)
-    c.rect(btn_rect[0], btn_rect[1], btn_rect[2], btn_rect[3], stroke=0, fill=1)
-    c.setFillColorRGB(1, 1, 1)
-    c.setFont("Helvetica-Bold", 10)
-    c.drawCentredString(btn_rect[0] + btn_rect[2] / 2, btn_rect[1] + 3.1 * mm, "Complete")
+    btn_rect = (lm + prompt_rect[2] + 8 * mm, prompt_rect[1] + 9 * mm,
+                30 * mm, 9 * mm)
+    btn2_rect = (lm + prompt_rect[2] + 8 * mm, prompt_rect[1] + 0 * mm,
+                 30 * mm, 8 * mm)
+    for rect, label, col in ((btn_rect, "Ask", (0.11, 0.31, 0.85)),
+                             (btn2_rect, "Plain", (0.42, 0.45, 0.52))):
+        c.setFillColorRGB(*col)
+        c.rect(rect[0], rect[1], rect[2], rect[3], stroke=0, fill=1)
+        c.setFillColorRGB(1, 1, 1)
+        c.setFont("Helvetica-Bold", 10)
+        c.drawCentredString(rect[0] + rect[2] / 2, rect[1] + 2.9 * mm, label)
     c.setFillColorRGB(0, 0, 0)
 
     y = prompt_rect[1] - 8 * mm
@@ -146,11 +161,21 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
     )
     y = y - 40 * mm
     c.setFont("Helvetica-Bold", 9)
+    c.drawString(lm, y, "Cited source")
+    y -= 4 * mm
+    c.acroForm.textfield(
+        name="source", tooltip="The passage the answer was grounded on",
+        x=lm, y=y - 24 * mm, width=w - 2 * lm, height=24 * mm,
+        borderWidth=1, fontSize=7, value="",
+        fieldFlags="multiline",
+    )
+    y = y - 30 * mm
+    c.setFont("Helvetica-Bold", 9)
     c.drawString(lm, y, "Diagnostics")
     y -= 4 * mm
     c.acroForm.textfield(
         name="diag", tooltip="Status",
-        x=lm, y=y - 20 * mm, width=w - 2 * lm, height=20 * mm,
+        x=lm, y=y - 14 * mm, width=w - 2 * lm, height=14 * mm,
         borderWidth=1, fontSize=7, value="not run",
         fieldFlags="multiline",
     )
@@ -177,6 +202,32 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
         if idx + per_page < len(rows):
             c.showPage()
 
+    # ---- passage pages: the searchable corpus, printed ---------------------
+    # The index points at these, so a reader can look up any citation by book and
+    # paragraph number. Without this the citation is unverifiable inside the file.
+    c.showPage()
+    c.setFont("Helvetica-Bold", 14)
+    c.drawString(lm, h - tm, "Searchable passages")
+    c.setFont("Helvetica", 9)
+    c.drawString(lm, h - tm - 6 * mm,
+                 f"{len(idx_obj['passages'])} passages. Citations read pg<book> #<n>, "
+                 f"which match the numbers below.")
+    yy = h - tm - 14 * mm
+    for i, p in enumerate(idx_obj["passages"]):
+        line = f"pg{p['book']} #{p['para']}  {p['text']}"
+        wrapped = textwrap.wrap(line, width=118)
+        need = len(wrapped) * 4.0 * mm
+        if yy - need < 16 * mm:
+            c.showPage()
+            page_no += 1
+            c.setFont("Courier", 6)
+            yy = h - tm
+        c.setFont("Courier", 6)
+        for wl in wrapped:
+            c.drawString(lm, yy, wl)
+            yy -= 4.0 * mm
+        yy -= 1.2 * mm
+
     c.save()
 
     # ---- inject the JavaScript --------------------------------------------
@@ -191,6 +242,8 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
     driver = f"""
 var PPWMAXNEW = {max_new};
 var PPWENGINE = null;
+var PPWRET = null;
+var PPWASK = null;
 /* Captured once: inside a plain function call `this` is not the document, so
  * every helper goes through this reference instead of relying on binding. */
 var PPWDOC = this;
@@ -199,8 +252,33 @@ function ppwErr(m) {{ try {{ ppwField('diag').value = String(m); }} catch (e) {{
 function ppwInit() {{
   try {{
     PPWENGINE = PPW.buildEngine(PPW_B64);
+    PPWRET = PPW_RET.build(PPW_IDX);
+    PPWASK = PPW_ASK.build(PPWENGINE, PPWRET, {{ maxNew: {max_new} }});
   }} catch (e) {{ ppwErr('init: ' + e); }}
 }}
+/* Ask: retrieve a passage, condition the model on it, cite it. When nothing in
+ * the document matches, say so in the output field rather than generating. */
+function ppwAsk(n) {{
+  if (!PPWASK) {{ ppwErr('engine not initialised'); return; }}
+  try {{
+    var q = ppwField('prompt').value || '';
+    var t0 = new Date().getTime();
+    var r = PPWASK.ask(q);
+    var dt = new Date().getTime() - t0;
+    if (r.answered) {{
+      ppwField('output').value = r.answer;
+      ppwField('source').value = 'pg' + r.citation.book + ' #' + r.citation.para +
+        '  (bm25 ' + r.citation.score + ')\\n' + r.citation.text;
+      ppwField('diag').value = 'cited  tokens=' + r.tokens +
+        '  candidates=' + r.candidates + '  ms=' + dt;
+    }} else {{
+      ppwField('output').value = 'I could not find this in the document. ' + r.reason + '.';
+      ppwField('source').value = '(nothing cited)';
+      ppwField('diag').value = 'abstained  candidates=' + r.candidates + '  ms=' + dt;
+    }}
+  }} catch (e) {{ ppwErr('ask: ' + e); }}
+}}
+/* Free mode: plain continuation with no grounding, for comparison. */
 function ppwGo(n) {{
   if (!PPWENGINE) {{ ppwErr('engine not initialised'); return; }}
   try {{
@@ -209,6 +287,7 @@ function ppwGo(n) {{
     var r = PPWENGINE.generate(p, n || PPWMAXNEW || 40, 0.8, 8);
     var dt = new Date().getTime() - t0;
     ppwField('output').value = r.text;
+    ppwField('source').value = '(not grounded, no citation)';
     ppwField('diag').value = 'tokens=' + r.tokens + '  ctx=' +
       PPWENGINE.cfg.ctx + '  d_model=' + PPWENGINE.cfg.dModel +
       '  layers=' + PPWENGINE.cfg.nLayer + '  ms=' + dt;
@@ -216,13 +295,18 @@ function ppwGo(n) {{
 }}
 ppwInit();
 """
-    # weights.js declares PPW_B64; the kernel declares PPW. Order matters.
-    body = kjs + "\n" + wjs + "\n" + driver
+    # Order matters: kernel defines PPW, retrieval defines PPW_RET, grounded
+    # defines PPW_ASK, index defines PPW_IDX, weights define PPW_B64.
+    body = (kjs + "\n" + ret_js + "\n" + ground_js + "\n" +
+            idx_js + "\n" + wjs + "\n" + driver)
     with pikepdf.open(out, allow_overwriting_input=True) as pdf:
         pdf.Root.AA = pdf.make_indirect(
             pikepdf.Dictionary(Open=pdf.make_stream(body.encode("utf-8")))
         )
-        add_button(pdf, btn_rect, w, h, max_new)
+        add_button(pdf, btn_rect, w, h, max_new, name="ask", label="Ask",
+                   call="ppwAsk")
+        add_button(pdf, btn2_rect, w, h, max_new, name="plain", label="Plain",
+                   call="ppwGo")
         pdf.save(out, linearize=False)
 
 
