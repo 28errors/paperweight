@@ -1,0 +1,144 @@
+"""Train the Paperweight char-level model on CPU.
+
+Everything is logged to train/runs/<run>/metrics.jsonl so the numbers in
+STATUS.md can be traced to a run rather than remembered.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from model import Config, TinyGPT
+
+ROOT = Path(__file__).resolve().parent.parent
+TOK = ROOT / "data" / "tokenized"
+
+
+def get_batch(data: np.ndarray, batch: int, ctx: int, gen: np.random.Generator):
+    ix = gen.integers(0, len(data) - ctx - 1, size=batch)
+    x = np.stack([data[i:i + ctx] for i in ix]).astype(np.int64)
+    y = np.stack([data[i + 1:i + 1 + ctx] for i in ix]).astype(np.int64)
+    return torch.from_numpy(x), torch.from_numpy(y)
+
+
+@torch.no_grad()
+def evaluate(model: TinyGPT, data: np.ndarray, ctx: int, batches: int, batch: int,
+             gen: np.random.Generator) -> dict:
+    model.eval()
+    losses, correct, total = [], 0, 0
+    for _ in range(batches):
+        x, y = get_batch(data, batch, ctx, gen)
+        logits = model(x)
+        losses.append(F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1)).item())
+        correct += (logits.argmax(-1) == y).sum().item()
+        total += y.numel()
+    model.train()
+    mean = sum(losses) / len(losses)
+    return {"val_loss": mean, "val_ppl": math.exp(mean), "val_top1": correct / total}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", default=time.strftime("run-%Y%m%d-%H%M%S"))
+    ap.add_argument("--steps", type=int, default=3000)
+    ap.add_argument("--batch", type=int, default=48)
+    ap.add_argument("--ctx", type=int, default=128)
+    ap.add_argument("--d-model", type=int, default=64)
+    ap.add_argument("--n-layer", type=int, default=2)
+    ap.add_argument("--n-head", type=int, default=4)
+    ap.add_argument("--lr", type=float, default=3e-3)
+    ap.add_argument("--warmup", type=int, default=150)
+    ap.add_argument("--eval-every", type=int, default=250)
+    ap.add_argument("--eval-batches", type=int, default=20)
+    ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--threads", type=int, default=0)
+    ap.add_argument("--tag", default="")
+    args = ap.parse_args()
+
+    if args.threads:
+        torch.set_num_threads(args.threads)
+    torch.manual_seed(args.seed)
+    gen = np.random.default_rng(args.seed)
+
+    train_ids = np.load(TOK / "train.npy")
+    val_ids = np.load(TOK / "val.npy")
+    vocab = json.loads((TOK / "vocab.json").read_text())
+    cfg = Config(vocab_size=len(vocab["itos"]), n_layer=args.n_layer, n_head=args.n_head,
+                 d_model=args.d_model, ctx=args.ctx)
+    model = TinyGPT(cfg)
+    n_params = model.n_params()
+
+    run_dir = ROOT / "train" / "runs" / args.run
+    run_dir.mkdir(parents=True, exist_ok=True)
+    log = (run_dir / "metrics.jsonl").open("w", encoding="utf-8")
+    meta = {"args": vars(args), "n_params": n_params, "cfg": cfg.__dict__,
+            "train_tokens": int(len(train_ids)), "val_tokens": int(len(val_ids)),
+            "torch": torch.__version__, "threads": torch.get_num_threads()}
+    (run_dir / "meta.json").write_text(json.dumps(meta, indent=1))
+    print(json.dumps({"n_params": n_params, "run_dir": str(run_dir)}))
+
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.99),
+                            weight_decay=0.01)
+    best = float("inf")
+    t_start = time.time()
+    ema = None
+    for step in range(1, args.steps + 1):
+        lr = args.lr * min(step / max(args.warmup, 1), 1.0) if step <= args.warmup else \
+            args.lr * 0.5 * (1 + math.cos(math.pi * (step - args.warmup) /
+                                          max(args.steps - args.warmup, 1)))
+        for g in opt.param_groups:
+            g["lr"] = lr
+        x, y = get_batch(train_ids, args.batch, args.ctx, gen)
+        logits = model(x)
+        loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1))
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+        ema = loss.item() if ema is None else 0.98 * ema + 0.02 * loss.item()
+
+        if step % 25 == 0:
+            rec = {"step": step, "train_loss": round(ema, 4), "lr": lr,
+                   "elapsed_s": round(time.time() - t_start, 1)}
+            log.write(json.dumps(rec) + "\n")
+            log.flush()
+            print(json.dumps(rec), flush=True)
+
+        if step % args.eval_every == 0 or step == args.steps:
+            ev = evaluate(model, val_ids, args.ctx, args.eval_batches, args.batch, gen)
+            ev.update({"step": step, "kind": "eval",
+                       "elapsed_s": round(time.time() - t_start, 1),
+                       "train_loss": round(ema, 4)})
+            log.write(json.dumps(ev) + "\n")
+            log.flush()
+            print(json.dumps(ev), flush=True)
+            if ev["val_loss"] < best:
+                best = ev["val_loss"]
+                torch.save({"state": model.state_dict(), "cfg": cfg.__dict__,
+                            "vocab": vocab["itos"], "step": step,
+                            "val_loss": best, "n_params": n_params},
+                           run_dir / "model.pt")
+
+    total_s = time.time() - t_start
+    final = evaluate(model, val_ids, args.ctx, 60, args.batch, gen)
+    summary = {"run": args.run, "tag": args.tag, "n_params": n_params,
+               "steps": args.steps, "batch": args.batch, "ctx": args.ctx,
+               "wall_s": round(total_s, 1),
+               "tokens_seen": args.steps * args.batch * args.ctx,
+               "best_val_loss": round(best, 4), "best_val_ppl": round(math.exp(best), 3),
+               "final": {k: round(v, 4) for k, v in final.items()},
+               "checkpoint": str(run_dir / "model.pt")}
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    log.close()
+    print(json.dumps(summary, indent=1))
+
+
+if __name__ == "__main__":
+    main()

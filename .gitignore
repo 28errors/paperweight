@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+train/runs/
+docs/
+data/pdfs/
+data/alice_raw.txt
+out/weights_meta.json
+out/build_info.json
+eval/parity_result.json
+eval/report.json

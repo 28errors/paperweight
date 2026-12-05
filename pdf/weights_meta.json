@@ -1,0 +1,185 @@
+{
+ "n_params": 110784,
+ "n_tensors": 26,
+ "vocab_size": 41,
+ "blob_bytes": 111451,
+ "cfg": {
+  "vocab_size": 41,
+  "n_layer": 2,
+  "n_head": 4,
+  "d_model": 64,
+  "ctx": 128,
+  "ffn_mult": 4,
+  "dropout": 0.0
+ },
+ "step": 1500,
+ "val_loss": 1.5276566425959268,
+ "tensors": [
+  {
+   "name": "tok_emb",
+   "shape": [
+    41,
+    64
+   ]
+  },
+  {
+   "name": "pos_emb",
+   "shape": [
+    128,
+    64
+   ]
+  },
+  {
+   "name": "b0.ln1_w",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b0.ln1_b",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b0.attn_w",
+   "shape": [
+    192,
+    64
+   ]
+  },
+  {
+   "name": "b0.attn_b",
+   "shape": [
+    192
+   ]
+  },
+  {
+   "name": "b0.proj_w",
+   "shape": [
+    64,
+    64
+   ]
+  },
+  {
+   "name": "b0.proj_b",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b0.ln2_w",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b0.ln2_b",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b0.ff1_w",
+   "shape": [
+    256,
+    64
+   ]
+  },
+  {
+   "name": "b0.ff1_b",
+   "shape": [
+    256
+   ]
+  },
+  {
+   "name": "b0.ff2_w",
+   "shape": [
+    64,
+    256
+   ]
+  },
+  {
+   "name": "b0.ff2_b",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b1.ln1_w",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b1.ln1_b",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b1.attn_w",
+   "shape": [
+    192,
+    64
+   ]
+  },
+  {
+   "name": "b1.attn_b",
+   "shape": [
+    192
+   ]
+  },
+  {
+   "name": "b1.proj_w",
+   "shape": [
+    64,
+    64
+   ]
+  },
+  {
+   "name": "b1.proj_b",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b1.ln2_w",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b1.ln2_b",
+   "shape": [
+    64
+   ]
+  },
+  {
+   "name": "b1.ff1_w",
+   "shape": [
+    256,
+    64
+   ]
+  },
+  {
+   "name": "b1.ff1_b",
+   "shape": [
+    256
+   ]
+  },
+  {
+   "name": "b1.ff2_w",
+   "shape": [
+    64,
+    256
+   ]
+  },
+  {
+   "name": "b1.ff2_b",
+   "shape": [
+    64
+   ]
+  }
+ ]
+}
