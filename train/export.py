@@ -78,6 +78,13 @@ def quantise_f32(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 def build_blob(state: dict, vocab: list[str], mode: str = "int8") -> tuple[bytes, dict]:
     quant, dtype = (quantise_f32, "f4") if mode == "f32" else (quantise, "i1")
+    # The vocabulary may arrive as a plain list (char level) or with a per-token
+    # is_word flag (word level). The flag travels in the blob so the JS decoder can
+    # reinsert spaces without being told which tokeniser was used.
+    itos_list = list(vocab)
+    flags = list(state.get("is_word") or [0] * len(itos_list))
+    if len(flags) != len(itos_list):
+        raise SystemExit(f"is_word has {len(flags)} entries for {len(itos_list)} tokens")
     cfg = Config(**state["cfg"])
     model = TinyGPT(cfg)
     model.load_state_dict(state["state"])
@@ -88,9 +95,9 @@ def build_blob(state: dict, vocab: list[str], mode: str = "int8") -> tuple[bytes
     # blob is self-describing and the loader cannot be handed the wrong one.
     parts.append(struct.pack("<6H", cfg.n_layer, cfg.n_head, cfg.d_model, cfg.ctx,
                               cfg.ffn_mult, 1 if mode == "f32" else 0))
-    for tok in vocab:
+    for tok, flag in zip(itos_list, flags):
         b = tok.encode("utf-8")
-        parts.append(struct.pack("<B", len(b)) + b)
+        parts.append(struct.pack("<BB", len(b), flag) + b)
 
     manifests, scales, blobs = [], [], []
     for name, arr in tensors:
@@ -129,9 +136,15 @@ def main() -> None:
     ap.add_argument("--ckpt", default=str(ROOT / "train" / "runs" / "base" / "model.pt"))
     ap.add_argument("--mode", choices=("int8", "f32"), default="int8")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--vocab", default=None,
+                    help="vocab.json to pull is_word flags from when the checkpoint "
+                         "predates them")
     args = ap.parse_args()
 
     state = torch.load(args.ckpt, map_location="cpu", weights_only=False)
+    if state.get("is_word") is None and args.vocab:
+        v = json.loads(Path(args.vocab).read_text())
+        state["is_word"] = v.get("is_word")
     blob, meta = build_blob(state, state["vocab"], args.mode)
 
     # Emitted as base64 in a JS string: one long line, no escaping problems, and

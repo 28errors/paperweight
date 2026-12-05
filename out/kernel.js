@@ -143,10 +143,10 @@ var PPW = (function () {
      * self-describing, so the loader cannot be handed the wrong one. */
     var isF32 = cfg.reserved === 1;
 
-    var itos = [], stoi = {};
+    var itos = [], stoi = {}, isWord = [];
     for (i = 0; i < vocabN; i++) {
-      var len = r.u8(), tok = r.utf8(len);
-      itos.push(tok); stoi[tok] = i;
+      var len = r.u8(), flag = r.u8(), tok = r.utf8(len);
+      itos.push(tok); stoi[tok] = i; isWord.push(flag);
     }
 
     var manifest = [], t;
@@ -373,9 +373,17 @@ var PPW = (function () {
     }
 
     return {
-      cfg: cfg, vocab: itos, weights_loaded: nTensor,
+      cfg: cfg, vocab: itos, isWord: isWord, weights_loaded: nTensor,
       encode: encode, decode: decode, forward: forward, generate: generate,
-      nextLogits: function (text) { return forward(encode(text)); }
+      nextLogits: function (text) { return forward(encode(text)); },
+      /* one step from an existing id list, so a word-level caller can manage
+         tokenisation itself instead of round-tripping through strings */
+      nextToken: function (ids, temperature, topK) {
+        var logits = forward(ids);
+        return (temperature && temperature > 0)
+          ? sample(logits, temperature, topK || 0)
+          : argmax(logits);
+      }
     };
   }
 

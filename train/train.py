@@ -124,10 +124,15 @@ def main() -> None:
             print(json.dumps(ev), flush=True)
             if ev["val_loss"] < best:
                 best = ev["val_loss"]
-                torch.save({"state": model.state_dict(), "cfg": cfg.__dict__,
-                            "vocab": vocab["itos"], "step": step,
-                            "val_loss": best, "n_params": n_params},
-                           run_dir / "model.pt")
+                torch.save({
+                    "state": model.state_dict(),
+                    "cfg": cfg.__dict__,
+                    "vocab": vocab["itos"],
+                    "is_word": vocab.get("is_word"),
+                    "step": step,
+                    "val_loss": best,
+                    "n_params": n_params,
+                }, run_dir / "model.pt")
 
     total_s = time.time() - t_start
     final = evaluate(model, val_ids, args.ctx, 60, args.batch, gen)
