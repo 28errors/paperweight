@@ -375,6 +375,16 @@ var PPW = (function () {
       return rngState / 4294967296;
     }
 
+    /* Reseed before each generation. Without this the same prompt gives a different
+     * answer every click, because the generator walks one global RNG stream. The
+     * variance was not cosmetic: the same query returned 1, 7 and 34 tokens on
+     * three consecutive runs, which looks like a broken model rather than a
+     * sampling difference. A fixed seed makes the demo reproducible, which is also
+     * what the parity tests need. */
+    function reseed(seed) {
+      rngState = (seed >>> 0) || 123456789;
+    }
+
     function sample(a, temperature, topK) {
       var i, idx = [], n = a.length;
       if (!temperature || temperature <= 0) return argmax(a);
@@ -409,6 +419,7 @@ var PPW = (function () {
     /* Generate. temperature <= 0 means greedy, which is what the parity tests use
        because they need determinism. The demo asks for 0.8 with top-k 8. */
     function generate(prompt, maxNew, temperature, topK) {
+      reseed(0x5eed);                     // reproducible for a given prompt
       var ids = encode(prompt), steps = 0, out = [];
       if (ids.length > ctx) ids = ids.slice(ids.length - ctx);
       while (steps < maxNew) {
@@ -444,6 +455,7 @@ var PPW = (function () {
          has to run them back through decode() to get spaces and punctuation
          attached correctly. Joining itos directly here produced "arenotatall". */
       generateFromIds: function (ids, maxNew, temperature, topK) {
+        reseed(0x5eed);                     // reproducible for a given prompt
         var cur = ids.slice(0), outIds = [], steps = 0;
         if (cur.length > ctx) cur = cur.slice(cur.length - ctx);
         while (steps < maxNew) {

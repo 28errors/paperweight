@@ -8,12 +8,12 @@
   :root { --ink:#14161a; --mut:#666c78; --line:#dfe3ea; --bg:#fbfbfd; --acc:#1d4ed8;
           --warn:#b45309; }
   * { box-sizing:border-box; }
-  body { margin:0; padding:28px; background:var(--bg); color:var(--ink);
+  body { margin:0; padding:18px 24px; background:var(--bg); color:var(--ink);
          font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif; }
   .wrap { max-width:880px; margin:0 auto; }
-  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.3px; }
-  p.sub { color:var(--mut); margin:0 0 20px; font-size:14px; }
-  .tabs { display:flex; gap:6px; margin-bottom:18px; }
+  h1 { font-size:21px; margin:0 0 2px; letter-spacing:-.3px; }
+  p.sub { color:var(--mut); margin:0 0 14px; font-size:13px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
   .tab { padding:7px 14px; border:1px solid var(--line); border-radius:7px; background:#fff;
          cursor:pointer; font-size:13px; font-weight:600; color:var(--mut); }
   .tab.on { border-color:var(--acc); color:var(--acc); background:#eef2ff; }
@@ -27,8 +27,8 @@
            border:1px solid var(--acc); background:var(--acc); color:#fff; cursor:pointer; }
   button.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
   button:disabled { opacity:.5; cursor:not-allowed; }
-  .card { margin-top:20px; }
-  #out { min-height:96px; padding:13px; border:1px solid var(--line); border-radius:7px;
+  .card { margin-top:14px; }
+  #out { min-height:76px; padding:11px; border:1px solid var(--line); border-radius:7px;
          background:#fff; font:15px/1.6 ui-monospace,monospace; white-space:pre-wrap;
          word-break:break-word; }
   #cite { margin-top:12px; padding:11px 13px; border-left:3px solid var(--acc);
@@ -39,7 +39,9 @@
   #refuse { margin-top:12px; padding:12px 14px; border-left:3px solid var(--warn);
             background:#fffbeb; border-radius:0 6px 6px 0; font-size:13.5px; display:none; }
   #refuse b { color:var(--warn); }
-  .stat { display:flex; gap:24px; flex-wrap:wrap; margin-top:14px; font-size:12.5px;
+  .more { margin-top:12px; font-size:12.5px; color:var(--mut); }
+  .more summary { cursor:pointer; font-weight:600; padding:4px 0; }
+  .stat { display:flex; gap:20px; flex-wrap:wrap; margin-top:8px; font-size:12.5px;
           color:var(--mut); }
   .stat b { color:var(--ink); font-variant-numeric:tabular-nums; }
   .note { margin-top:26px; padding-top:16px; border-top:1px solid var(--line);
@@ -73,21 +75,27 @@
     <div id="cite"><div class="meta">Grounded on</div><div class="quote"></div></div>
     <div id="refuse"></div>
   </div>
+</div>
 
-  <div class="stat">
-    <span>tokens <b id="s-tok">0</b></span>
-    <span>elapsed <b id="s-ms">--</b></span>
-    <span>ctx <b id="s-ctx">--</b></span>
-    <span>params <b id="s-p">--</b></span>
-    <span>passages <b id="s-idx">--</b></span>
-  </div>
-
-  <div class="note">
-    Grounded mode retrieves the best-matching passage with BM25, conditions the model on it, and
-    shows you the passage it used. When nothing in the document matches, it says so instead of
-    inventing an answer. Trained on 10 Project Gutenberg novels, so it is fluent in Victorian prose
-    and knows nothing else.
-  </div>
+<!-- Stats and the explainer are moved into a details element so the answer and
+     its citation are the first thing on screen at small viewport heights. -->
+<div class="wrap">
+  <details class="more">
+    <summary>Stats and how this works</summary>
+    <div class="stat">
+      <span>tokens <b id="s-tok">0</b></span>
+      <span>elapsed <b id="s-ms">--</b></span>
+      <span>ctx <b id="s-ctx">--</b></span>
+      <span>params <b id="s-p">--</b></span>
+      <span>passages <b id="s-idx">--</b></span>
+    </div>
+    <div class="note">
+      Grounded mode retrieves the best-matching passage with BM25, conditions the model on it, and
+      shows you the passage it used. When nothing in the document matches, it says so instead of
+      inventing an answer. Trained on 10 Project Gutenberg novels, so it is fluent in Victorian prose
+      and knows nothing else.
+    </div>
+  </details>
 </div>
 
 <script src="weights.js"></script>
