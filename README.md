@@ -133,8 +133,13 @@ The browser version needs nothing:
 python -m http.server -d web 8000
 ```
 
-then open `localhost:8000`. It loads `weights.js` and `kernel.js` as normal
+then open `localhost:8000`. It loads `weights.js` and `kernel.js` as ordinary
 scripts and talks to no one.
+
+There is a hosted copy at **https://28errors.github.io/paperweight/** which is the
+same three files served by GitHub Pages. Nothing runs on the server: the weights
+are downloaded once and the forward pass happens in the visitor's browser, so
+hosting it costs nothing and cannot leak what anyone types.
 
 The PDF version needs Adobe Acrobat Reader or Acrobat Pro. Chrome, Firefox and
 pdf.js do not run JavaScript inside PDFs at all, so the form will just sit there
