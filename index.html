@@ -3,32 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>paperweight: a language model in a PDF</title>
+<title>paperweight: a language model and a search index, inside one PDF</title>
 <style>
-  :root { --ink:#14161a; --mut:#666c78; --line:#dfe3ea; --bg:#fbfbfd; --acc:#1d4ed8; }
+  :root { --ink:#14161a; --mut:#666c78; --line:#dfe3ea; --bg:#fbfbfd; --acc:#1d4ed8;
+          --warn:#b45309; }
   * { box-sizing:border-box; }
-  body { margin:0; padding:28px; background:var(--bg); color:var(--ink);
+  body { margin:0; padding:18px 24px; background:var(--bg); color:var(--ink);
          font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  .wrap { max-width:860px; margin:0 auto; }
-  h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.3px; }
-  p.sub { color:var(--mut); margin:0 0 22px; font-size:14px; }
-  label { display:block; font-weight:600; font-size:12.5px; letter-spacing:.3px;
-          text-transform:uppercase; color:var(--mut); margin:18px 0 6px; }
+  .wrap { max-width:880px; margin:0 auto; }
+  h1 { font-size:21px; margin:0 0 2px; letter-spacing:-.3px; }
+  p.sub { color:var(--mut); margin:0 0 14px; font-size:13px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tab { padding:7px 14px; border:1px solid var(--line); border-radius:7px; background:#fff;
+         cursor:pointer; font-size:13px; font-weight:600; color:var(--mut); }
+  .tab.on { border-color:var(--acc); color:var(--acc); background:#eef2ff; }
+  label { display:block; font-weight:600; font-size:12px; letter-spacing:.3px;
+          text-transform:uppercase; color:var(--mut); margin:0 0 6px; }
   input[type=text] { width:100%; padding:11px 13px; font:15px/1.4 ui-monospace,monospace;
           border:1px solid var(--line); border-radius:7px; background:#fff; }
-  input[type=text]:focus { outline:2px solid var(--acc); outline-offset:-1px; border-color:transparent; }
+  input[type=text]:focus { outline:2px solid var(--acc); outline-offset:-1px; }
   .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
   button { font:600 14px ui-sans-serif,system-ui; padding:9px 18px; border-radius:7px;
            border:1px solid var(--acc); background:var(--acc); color:#fff; cursor:pointer; }
   button.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
   button:disabled { opacity:.5; cursor:not-allowed; }
-  #out { min-height:104px; padding:13px; border:1px solid var(--line); border-radius:7px;
-         background:#fff; font:15px/1.55 ui-monospace,monospace; white-space:pre-wrap;
+  .card { margin-top:14px; }
+  #out { min-height:76px; padding:11px; border:1px solid var(--line); border-radius:7px;
+         background:#fff; font:15px/1.6 ui-monospace,monospace; white-space:pre-wrap;
          word-break:break-word; }
-  #out .cursor { display:inline-block; width:8px; height:17px; background:var(--acc);
-         animation:blink 1s steps(2,start) infinite; vertical-align:-3px; }
-  @keyframes blink { to { visibility:hidden; } }
-  .stat { display:flex; gap:26px; flex-wrap:wrap; margin-top:14px; font-size:12.5px;
+  #cite { margin-top:12px; padding:11px 13px; border-left:3px solid var(--acc);
+          background:#f5f7ff; border-radius:0 6px 6px 0; font-size:13.5px; display:none; }
+  #cite .meta { color:var(--mut); font-size:12px; font-weight:600; letter-spacing:.3px;
+                text-transform:uppercase; margin-bottom:4px; }
+  #cite .quote { font:13.5px/1.55 ui-monospace,monospace; }
+  #refuse { margin-top:12px; padding:12px 14px; border-left:3px solid var(--warn);
+            background:#fffbeb; border-radius:0 6px 6px 0; font-size:13.5px; display:none; }
+  #refuse b { color:var(--warn); }
+  .more { margin-top:12px; font-size:12.5px; color:var(--mut); }
+  .more summary { cursor:pointer; font-weight:600; padding:4px 0; }
+  .stat { display:flex; gap:20px; flex-wrap:wrap; margin-top:8px; font-size:12.5px;
           color:var(--mut); }
   .stat b { color:var(--ink); font-variant-numeric:tabular-nums; }
   .note { margin-top:26px; padding-top:16px; border-top:1px solid var(--line);
@@ -40,62 +53,106 @@
 <body>
 <div class="wrap">
   <h1>paperweight</h1>
-  <p class="sub">A 110,784-parameter character-level transformer. Its int8 weights are printed
-  as text on 18 pages of <code>paperweight.pdf</code>, and this page runs the
-  <em>same</em> ES5 kernel that the PDF embeds.</p>
+  <p class="sub">A 744,480-parameter language model <em>and</em> a 420-passage search index, both printed
+  inside <code>paperweight.pdf</code>. This page runs the same ES5 files the PDF embeds.</p>
 
-  <label for="prompt">Prompt</label>
-  <input id="prompt" type="text" value="alice was" autocomplete="off" spellcheck="false">
+  <div class="tabs">
+    <div class="tab on" data-mode="grounded">Answer from the document</div>
+    <div class="tab" data-mode="free">Just continue text</div>
+  </div>
+
+  <label for="prompt" id="promptLabel">Ask something the document covers</label>
+  <input id="prompt" type="text" value="alice fell down the rabbit hole" autocomplete="off" spellcheck="false">
   <div class="row">
-    <button id="go">Complete</button>
+    <button id="go">Ask</button>
     <button id="clear" class="ghost">Clear</button>
     <span id="err"></span>
   </div>
 
-  <label>Completion</label>
-  <div id="out"><span class="cursor"></span></div>
-
-  <div class="stat">
-    <span>tokens <b id="s-tok">0</b></span>
-    <span>elapsed <b id="s-ms">, </b></span>
-    <span>ms/token <b id="s-mpt">, </b></span>
-    <span>ctx <b id="s-ctx">, </b></span>
-    <span>d_model <b id="s-d">, </b></span>
-    <span>layers <b id="s-l">, </b></span>
-  </div>
-
-  <div class="note">
-    Trained from scratch on <em>Alice's Adventures in Wonderland</em> (Project Gutenberg, public
-    domain) on a CPU. Quantised to int8, decoded by a hand-written base64 parser, Acrobat's PDF
-    JavaScript has no <code>atob</code>. Every number above is measured at runtime, not asserted.
+  <div class="card">
+    <label>Answer</label>
+    <div id="out"></div>
+    <div id="cite"><div class="meta">Grounded on</div><div class="quote"></div></div>
+    <div id="refuse"></div>
   </div>
 </div>
 
+<!-- Stats and the explainer are moved into a details element so the answer and
+     its citation are the first thing on screen at small viewport heights. -->
+<div class="wrap">
+  <details class="more">
+    <summary>Stats and how this works</summary>
+    <div class="stat">
+      <span>tokens <b id="s-tok">0</b></span>
+      <span>elapsed <b id="s-ms">--</b></span>
+      <span>ctx <b id="s-ctx">--</b></span>
+      <span>params <b id="s-p">--</b></span>
+      <span>passages <b id="s-idx">--</b></span>
+    </div>
+    <div class="note">
+      Grounded mode retrieves the best-matching passage with BM25, conditions the model on it, and
+      shows you the passage it used. When nothing in the document matches, it says so instead of
+      inventing an answer. Trained on 10 Project Gutenberg novels, so it is fluent in Victorian prose
+      and knows nothing else.
+    </div>
+  </details>
+</div>
+
 <script src="weights.js"></script>
+<script src="tokenizer.js"></script>
 <script src="kernel.js"></script>
+<script src="retrieval.js"></script>
+<script src="grounded.js"></script>
+<script src="retrieval_index.js"></script>
 <script>
 (function () {
-  var engine, out, errEl, promptEl, btn;
+  var engine, retriever, asker, mode = 'grounded';
+  var out, cite, citeQ, refuse, errEl, promptEl, btn;
+
+  function setMode(m) {
+    mode = m;
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].getAttribute('data-mode') === m) { tabs[i].className = 'tab on'; }
+      else { tabs[i].className = 'tab'; }
+    }
+    document.getElementById('promptLabel').textContent =
+      m === 'grounded' ? 'Ask something the document covers' : 'Type anything';
+    btn.textContent = m === 'grounded' ? 'Ask' : 'Complete';
+    promptEl.value = m === 'grounded' ? 'alice fell down the rabbit hole' : 'alice was';
+  }
 
   function init() {
     out = document.getElementById('out');
+    cite = document.getElementById('cite');
+    citeQ = cite.querySelector('.quote');
+    refuse = document.getElementById('refuse');
     errEl = document.getElementById('err');
     promptEl = document.getElementById('prompt');
     btn = document.getElementById('go');
+
     try {
       engine = PPW.buildEngine(PPW_B64);
+      retriever = PPW_RET.build(PPW_IDX);
+      asker = PPW_ASK.build(engine, retriever, { maxNew: 45 });
       document.getElementById('s-ctx').textContent = engine.cfg.ctx;
-      document.getElementById('s-d').textContent = engine.cfg.dModel;
-      document.getElementById('s-l').textContent = engine.cfg.nLayer;
+      document.getElementById('s-p').textContent = String(PPW_META.n_params || 0);
+      document.getElementById('s-idx').textContent = retriever.size;
+
+      var tabs = document.querySelectorAll('.tab');
+      for (var i = 0; i < tabs.length; i++) {
+        (function (t) {
+          t.addEventListener('click', function () { setMode(t.getAttribute('data-mode')); });
+        })(tabs[i]);
+      }
       btn.addEventListener('click', run);
-      promptEl.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') run();
-      });
+      promptEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
       document.getElementById('clear').addEventListener('click', function () {
-        out.innerHTML = '<span class="cursor"></span>';
-        ['s-tok','s-ms','s-mpt'].forEach(function (id) {
-          document.getElementById(id).textContent = id === 's-tok' ? '0' : ', ';
-        });
+        out.textContent = '';
+        cite.style.display = 'none';
+        refuse.style.display = 'none';
+        document.getElementById('s-tok').textContent = '0';
+        document.getElementById('s-ms').textContent = '--';
       });
     } catch (e) {
       errEl.textContent = 'init failed: ' + e.message;
@@ -104,19 +161,42 @@
 
   function run() {
     errEl.textContent = '';
+    cite.style.display = 'none';
+    refuse.style.display = 'none';
     btn.disabled = true;
     try {
       var t0 = performance.now();
-      var res = engine.generate(promptEl.value, 60, 1);
-      var dt = performance.now() - t0;
-      out.textContent = res.text;
-      out.insertAdjacentHTML('beforeend', '<span class="cursor"></span>');
-      document.getElementById('s-tok').textContent = res.tokens;
+      var dt, tokens;
+
+      if (mode === 'grounded') {
+        var r = asker.ask(promptEl.value);
+        dt = performance.now() - t0;
+        if (r.answered) {
+          out.textContent = r.answer;
+          citeQ.textContent = '"' + r.citation.text + '"';
+          cite.querySelector('.meta').textContent =
+            'Grounded on passage pg' + r.citation.book + ' #' + r.citation.para +
+            ' (bm25 ' + r.citation.score + ')';
+          cite.style.display = 'block';
+          tokens = r.tokens;
+        } else {
+          out.textContent = '';
+          refuse.innerHTML = '<b>I could not find this in the document.</b><br>' +
+            r.reason + '. Try naming something from a nineteenth century novel.';
+          refuse.style.display = 'block';
+          tokens = 0;
+        }
+      } else {
+        var g = engine.generate(promptEl.value, 60, 0.55, 8);
+        dt = performance.now() - t0;
+        out.textContent = g.text;
+        tokens = g.tokens;
+      }
+
+      document.getElementById('s-tok').textContent = tokens;
       document.getElementById('s-ms').textContent = Math.round(dt);
-      document.getElementById('s-mpt').textContent =
-        res.tokens ? (dt / res.tokens).toFixed(1) : ', ';
     } catch (e) {
-      errEl.textContent = 'generation failed: ' + e.message;
+      errEl.textContent = 'failed: ' + e.message;
     } finally {
       btn.disabled = false;
     }
