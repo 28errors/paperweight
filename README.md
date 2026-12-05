@@ -1,60 +1,51 @@
 # paperweight
 
-> ## ⚠️ Live demo temporarily offline
+> ## ⚠️ Demo offline, model retraining
 >
-> **Currently retraining the model on my machine.** The hosted demo and the
-> committed `paperweight.pdf` both point at the old 110K-parameter checkpoint, so
-> showing them right now would misrepresent the project.
->
-> **The 744K word-level model is at step 4,050 of 20,000, roughly 11 hours of CPU
-> left.** When it finishes I rebuild the weights, re-run parity and rebuild the PDF
-> in one pass, then bring the demo back up.
->
-> Everything else works and is verifiable now: `docs/VERIFYING.md` has the commands
-> to check the port, the retrieval parity and the shipped bytes without the demo.
+> The 744K word-level model is at step 4,050 of 20,000, about 11 hours of CPU left.
+> The hosted demo and the committed PDF still point at the old 110K checkpoint, so
+> I've taken the demo down rather than have it show the wrong thing. Everything in
+> `docs/VERIFYING.md` works now if you want to check the code before then.
 
 A language model and a search index, both printed inside a single PDF file.
 
-Open the PDF, type a question, and the document finds the passage that answers it,
-finishes the thought, and tells you which page it used. There is no server, no API
-key, no model download. The weights are base64 text on the pages, and the inference
-code is JavaScript embedded in the same file, so your PDF reader does the work.
+You open the PDF, type a question, and the document finds the passage that answers
+it, finishes the thought, and tells you which page it used. No server, no API key, no
+download. The weights are base64 text on the pages and the inference code is
+JavaScript inside the same file, so your PDF reader does all the work.
 
-**Browser demo:** offline while the model retrains, see the notice above.
-Or open `pdf/paperweight.pdf` in Acrobat Reader.
-
----
-
-## Why this exists
-
-The constraint is the project. "Run a language model with no server, no package
-manager and no network" forces every decision a serving team makes into one artifact
-a stranger can open and inspect:
-
-- **Quantisation**, because the weights have to physically fit in printed text
-- **A file format**, because weights and metadata have to live in one blob
-- **Numerical parity**, because the model runs twice, in two languages
-- **Retrieval**, because a small model cannot answer from its own knowledge
-- **Abstention**, because a retrieval system that always answers is lying
-
-It is a systems project wearing an ML hat.
+Open `pdf/paperweight.pdf` in Acrobat Reader to try it. Chrome and Firefox don't run
+JavaScript in PDFs at all, so the form just sits there being a form.
 
 ---
 
-## What it actually does
+## Why I built it
 
-Two things, and they are separable.
+I wanted a project where the constraint was impossible rather than convenient. Anyone
+can call an API. "Make a language model run with no server, no package manager and no
+network" forces you to deal with quantisation, a binary file format, and a numerical
+comparison across two languages, and none of those can be faked.
 
-**1. Retrieval.** A 420-passage BM25 index over public domain novels is printed in
-the PDF alongside the weights. Type a question, it scores every passage, picks the
-best one, and refuses when nothing matches.
+What surprised me was how much of the work turned out to be about the *file* rather
+than the model. I spent more time on the page budget and the float decoding than on
+attention, and the part I'm actually proud of is that the PDF's own script prints its
+own output from its own weights when you extract it and run it.
 
-**2. Generation.** A transformer continues the retrieved passage. The passage
-supplies the content; the model supplies the grammar.
+## What it does
 
-That split is deliberate. A 744K-parameter model knows nothing, so asking it
-questions directly produces fluent nonsense. Handed a relevant passage, it only has
-to continue the text in front of it, which is the one thing it does well.
+There are two pieces, and they're separable.
+
+The first is retrieval. A 420-passage BM25 index over public domain novels gets
+printed into the PDF next to the weights. Ask a question, it scores every passage,
+picks the best one, and refuses when nothing matches.
+
+The second is generation. A transformer continues whatever passage it was handed. The
+passage carries the content; the model only supplies the grammar.
+
+That split matters. A 744K model knows nothing, so asking it questions directly gives
+you fluent nonsense. Give it a relevant passage and it only has to continue text
+that's already in front of it, which is the one thing it does well. Retrieval isn't a
+bolt-on here, it's what makes the generation usable at this size.
 
 ```
 your question --> BM25 over 420 passages --> best passage --> transformer --> answer
@@ -65,161 +56,129 @@ your question --> BM25 over 420 passages --> best passage --> transformer --> an
 
 ---
 
-## Measured, not claimed
+## Why the weights fit
 
-Every number below comes from a script in `eval/` that you can re-run.
+Here's the number everything else follows from. One A4 page of weight text holds
+roughly 7,000 parameters, so the design budget isn't VRAM, it's pages. This model at
+744,480 parameters needs 108 pages of weight text. BERT-tiny would need 638 and
+distilgpt2 would need 11,884. GPT-2 would need 17,971, and eighteen thousand pages is
+a filing cabinet rather than a document.
 
-### The model
+So pretrained weights were never an option, which is the plain reason the model is
+trained from scratch. There's a second reason and it's the more interesting one. I
+checked, and on this corpus at 12% training the 744K model sits at 1.480 bits per
+character against distilgpt2's 1.524 and GPT-2's 1.391. A model this small is
+competitive here because GPT-2 was trained on web text and this is nineteenth century
+prose. The corpus matters more than the parameter count.
 
-| | params | level | data | held-out ppl | top-1 |
-|---|---|---|---|---|---|
-| bigram baseline | 1,681 | character | same corpus | 10.35 | 30.8% |
-| v1 (shipped in the PDF) | 110,784 | character | 1 book, 144K chars | 4.50\* | 56.2%\* |
-| v2 | 364,032 | character | 10 books, 9.24M chars | **4.22** | 55.4% |
-| v4 | 744,480 | **word** (4,004 vocab) | 10 books, 2.05M tokens | training | -- |
+Getting 443 KB of float32 down to something printable took three tries. One scale per
+tensor compressed fine and produced garbage, with logits drifting by 2.4, because the
+large rows crushed the small ones toward zero. Going to one scale per row brought the
+drift down to 0.15 for about 5 KB of scale table, and that's what ships: 155,732
+base64 bytes across 1,693 rows.
 
-\* v1's figures come from a **leaky** holdout and should never be quoted without
-that caveat. See "the mistake that made everything else honest".
-
-Perplexity over a 4,004-word vocabulary and a 41-character alphabet are not
-comparable, so the tokeniser-independent metric is **bits per character**:
-
-| model | params | bits/char on held-out books |
-|---|---|---|
-| distilgpt2 (pretrained) | 82 M | 1.524 |
-| gpt2 (pretrained) | 124 M | 1.391 |
-| **this model at 12% training** | **744 K** | **1.480** |
-
-That is also the answer to "why not just use pretrained weights": on this corpus a
-744K model a tenth of the way through training already beats an 82M pretrained
-model, because distilgpt2 was trained on web text and this is nineteenth century
-prose. Pretrained models are also physically unprintable, see the page budget.
-
-### Retrieval
-
-| check | result |
-|---|---|
-| ES5 BM25 vs Python reference, top-3 ordering | **12 / 12 queries identical** |
-| Out-of-domain questions refused | **6 / 6** |
-| Tie-breaking deterministic in both implementations | yes, on `(-score, index)` |
-| Index size | 420 passages, 2,322 terms, 46 words each |
-
-### The port
-
-The model runs twice: PyTorch for training, ES5 inside the PDF. If those disagree,
-the weights in the file are decoration. Three checks, each excluding a different
-class of bug.
-
-**1. Logit parity, float32 weights** gives `1.35e-05` max absolute difference against
-PyTorch. This excludes forward-pass, causal-mask, fused-QKV and tied-head errors.
-
-**2. Generation agreement, int8 weights** gives 5 of 8 prompts character-identical,
-90.0% overall agreement. This measures what quantisation actually costs.
-
-**3. Execute the shipped bytes.** The script is extracted from the built PDF's
-`/AA/Open` stream and run under Node against a stub of Acrobat's field API. Not a
-source copy. It prints its own output from its own weights.
-
----
-
-## How the weights fit in a page budget
-
-One A4 page of weight text holds about **7,000 parameters**. That is the real design
-constraint, not VRAM.
-
-| model | params | pages to print it |
-|---|---|---|
-| this model | 744,480 | **108** |
-| bert-tiny | 4.4 M | 638 |
-| distilgpt2 | 82 M | 11,884 |
-| gpt2 | 124 M | 17,971 |
-
-So pretrained weights cannot go in a PDF. Eighteen thousand pages is a filing
-cabinet, not a document. The model was trained from scratch because the format
-demands it.
-
-Within that budget, quantisation does the rest:
-
-- float32 checkpoint: **443 KB**, too much to print
-- int8 with one scale per tensor: failed, logits drifted by **2.4** because large
-  rows crushed small ones toward zero
-- int8 with **one scale per row**: drift down to **0.15**, costs about 5 KB of scale
-  table
-- shipped: **155,732 base64 bytes in 1,693 rows**, an 18-page weight section
-
-The blob is self-describing: magic, version, a tensor manifest with names and shapes,
-a per-row scale table, then raw weights. The JavaScript walks the manifest and
-hardcodes no offsets, so the Python exporter can change the layout without touching
-the loader. That is why adding word-level tokenisation needed no kernel rewrite.
+The blob is self-describing, with a magic number, a version, a manifest of tensor
+names and shapes, then the scale table and the raw weights. The JavaScript reads the
+manifest instead of hardcoded offsets, which is why adding word-level tokenisation
+later needed no changes to the kernel at all.
 
 ---
 
 ## Why the JavaScript looks like 2009
 
 Acrobat's interpreter has no `let` or `const`, no arrow functions, no classes, no
-template literals, no `atob`, and in some builds no `console`. So:
+template literals, and no `atob`. Some builds don't even have `console`. So the
+base64 decoder is hand-written shift-and-mask, the IEEE-754 float reader is built out
+of bit operations, and attention gets recomputed per query to keep memory linear
+instead of quadratic.
 
-- the base64 decoder is hand-written shift-and-mask, about 30 lines
-- the IEEE-754 float reader is hand-written from bit operations
-- attention is recomputed per query to keep memory at O(T) rather than O(T squared)
-
-Writing it that way had a second benefit: **the same file runs unchanged in a
-browser**, so the kernel can be tested under Node against PyTorch without opening
-Acrobat. The runtime constraint became the testability strategy.
-
----
-
-## The mistake that made everything else honest
-
-My first version trained on one book and held out the last 10% of that same book. It
-reported perplexity 4.50 and looked fine. It was not fine:
-
-- training loss fell to **0.66** while validation loss climbed **1.51 to 2.12**
-- generation produced `" in the door two a the three was now the"`
-
-An offset split is not a holdout. The last tenth of a novel shares characters, style
-and often scenes with the first nine tenths. **Reporting perplexity on it measures
-memorisation with extra steps.**
-
-The fix was to split by book, so `pg74` and `pg98` never appear in training at all,
-and retrain on 9.24M characters across 10 books. The held-out result got *worse*, 4.22
-instead of 4.50, and the project got honest.
-
-The same discipline caught three more bugs:
-
-- **One scale per tensor** quantisation silently produced garbage. Found by comparing
-  the float32 and int8 exports against PyTorch separately.
-- **Greedy decoding loops.** `argmax` at every step returns to the same attractor, so
-  even a decent model writes `the three was now the three was now`.
-- **Non-deterministic sampling.** The same prompt returned 1, 7 and 34 tokens on three
-  consecutive clicks, because the generator walked one global RNG stream. Fixed by
-  reseeding per generation.
+Writing it that way accidentally solved my testing problem. Because the file has to be
+plain ES5, it also runs unchanged in a browser, which means I can test the kernel under
+Node against PyTorch without ever opening Acrobat. The constraint became the test
+strategy.
 
 ---
 
-## Abstention took four attempts
+## The model, and the mistake I made
 
-Refusing well was the hardest part, and three rules failed measurably.
+The shipped PDF carries a 110,784-parameter character model at 4.50 perplexity against
+a bigram baseline's 10.35. The current char model is 364,032 parameters trained on
+9.24M characters across 10 books, and it gets 4.22 on held-out books. The word-level
+run in flight is 744,480 parameters over a 4,004-word vocabulary, where 7.71% of
+tokens are unknown, which is the measured price of fitting six times more text into
+the same 256-token window.
 
-| rule | why it failed |
-|---|---|
-| raw BM25 score floor | "what is the capital of france" scores **4.61** on stopwords alone |
-| max IDF of a matched term | "explain quantum entanglement" has `explain: 4.54`, looks strong, names nothing present |
-| IDF coverage ratio | bad queries score **1.00**, because their single known term is the one that matched |
-| **count of rare terms the passage contains, require at least 2** | **works**: real questions 2 to 5, out-of-domain 0 to 1 |
+My first version reported 4.50 and looked fine. It wasn't. I'd trained on one book and
+held out the last 10% of that same book, so training loss fell to 0.66 while
+validation climbed from 1.51 to 2.12, and generation produced
+`" in the door two a the three was now the"`. An offset split is not a holdout. The
+last tenth of a novel shares characters, style and often scenes with the first nine
+tenths, so reporting perplexity on it measures memorisation with extra steps.
 
-**The limitation, stated rather than hidden:** *"who won the 2018 world cup"* scores 2
-("won", "world") and is wrongly answered. Rare-word counting cannot tell a question
-about a year from a question about a novel. Fixing that needs real entailment, which
-a 744K model cannot do.
+Splitting by book fixed it. `pg74` and `pg98` never appear in training now, and the
+held-out number got *worse*, 4.22 instead of 4.50, which is what a real measurement
+should do to a fake one.
+
+The same habit found three more bugs. Per-tensor quantisation was silently producing
+garbage until I compared the float32 and int8 exports separately. Greedy decoding loops
+forever because argmax always returns to the same attractor, so even a decent model
+repeats itself. And sampling wasn't deterministic: the same prompt returned 1, 7 and
+34 tokens on three consecutive clicks because the generator walked one global RNG
+stream, which I fixed by reseeding per generation.
+
+---
+
+## Getting it to say "I don't know"
+
+Refusing well was harder than generating, and I got it wrong three times before it
+worked.
+
+A raw BM25 score floor fails because "what is the capital of france" scores 4.61 on
+stopwords alone. Taking the maximum IDF of any matched term fails because "explain
+quantum entanglement" contains `explain` at 4.54, which looks strong and names nothing
+that's actually there. An IDF coverage ratio fails because bad queries score a perfect
+1.00, since their single known term is the one that matched.
+
+What works is counting how many rare terms a query has, meaning IDF of at least 1.6,
+and finding those words in the winning passage, then requiring at least two. Real
+questions score 2 to 5. Questions about France, taxes, physics or football score 0 or
+1. It refuses 6 of 6 on my labelled set.
+
+The case it still gets wrong is "who won the 2018 world cup", which scores 2 on "won"
+and "world" and gets answered. Rare-word counting can't tell a question about a year
+from a question about a novel. Fixing that needs real entailment and a 744K model
+can't do it, so I wrote the limitation into the code comment rather than pretend the
+number was perfect.
+
+---
+
+## The rest of the checks
+
+The model runs twice, once in PyTorch for training and once in ES5 inside the PDF. If
+those disagree then the weights in the file are decoration. I check three ways. With
+float32 weights the maximum absolute logit difference against PyTorch is 1.35e-05,
+which rules out forward-pass, causal-mask and tied-head errors. With int8 weights, 5 of
+8 prompts come out character-identical for 90.0% agreement overall, which is what
+quantisation actually costs. And I extract the script from the built PDF's `/AA/Open`
+stream and run it under Node against a stub of Acrobat's field API, so the thing being
+tested is the shipped bytes rather than a source copy.
+
+The ES5 BM25 ranks 12 of 12 test queries in the same order as the Python reference,
+with ties broken on `(-score, index)` in both. That one matters more than it looks,
+because the citation in the demo is only meaningful if the passage named is the passage
+the model was conditioned on.
+
+All of it runs offline. `docs/VERIFYING.md` has the commands.
 
 ---
 
 ## The service
 
-The PDF and the browser demo are entirely client side, which is the point. But "it
-runs in a PDF" demonstrates no API and no observability, so the retrieval pipeline is
-also exposed as a FastAPI service.
+The PDF and the browser demo are entirely client side, which is the point, but "it runs
+in a PDF" demonstrates no API and no observability. So the retrieval half is also a
+FastAPI service with `POST /ask`, `/healthz`, `/readyz` and `/metrics`, instrumented
+with Prometheus counters and per-stage latency histograms. Pydantic rejects an empty
+question with a 422.
 
 ```bash
 uvicorn api.service:app --port 8000
@@ -227,98 +186,59 @@ curl -s localhost:8000/ask -H 'content-type: application/json' \
      -d '{"question":"a white rabbit with pink eyes"}'
 ```
 
-| endpoint | behaviour |
-|---|---|
-| `POST /ask` | retrieve, verify, cite, or refuse. Returns `trace_id` and per-stage timings |
-| `GET /healthz` | liveness, cheap |
-| `GET /readyz` | readiness, fails if the index is unloadable |
-| `GET /metrics` | Prometheus counters and histograms |
-
-Instrumented with `ppw_requests_total`, `ppw_answered_total`,
-`ppw_abstentions_total`, and the histograms `ppw_ask_seconds`,
-`ppw_stage_seconds{stage=retrieve|verify}` and `ppw_bm25_score`. Pydantic rejects an
-empty question with 422.
-
-**Honest scope:** the service serves retrieval, not generation. Reimplementing the
-forward pass in Python would be a third copy of the same code and a third thing to
-keep in sync, for no benefit.
-
----
-
-## Layout
-
-```
-train/    corpus prep, the transformer, training loop, int8 exporter, index builder
-out/      ES5 kernel, BM25 retrieval, grounded answering, tokeniser   <- ships
-pdf/      PDF assembler and verifiers
-eval/     parity, generation agreement, retrieval parity, held-out scoring
-api/      FastAPI service with Prometheus instrumentation
-web/      browser demo, no build step
-deploy/   Prometheus scrape config
-```
-
-`out/` and the PDF are generated. Rebuild order is prepare, train, export, index,
-build_pdf, verify_pdf.
+The service serves retrieval, not generation. Reimplementing the forward pass in
+Python would be a third copy of the same code and a third thing to keep in sync.
 
 ---
 
 ## Running it
 
-**Browser demo**, no install and no network. The hosted copy is down while the model
-retrains, so run it locally:
+The browser demo needs no install and no network. The hosted copy is down while the
+model retrains, so run it locally:
 
 ```bash
 python -m http.server -d web 8000
 ```
 
-**The PDF** needs Adobe Acrobat Reader or Acrobat Pro. Chrome, Firefox and pdf.js do
-not execute JavaScript inside PDFs at all, so the form will sit there being a form.
-That is a limitation of the format, not something the file can fix. To verify the PDF
-works without Acrobat, run the script check described in `docs/VERIFYING.md`.
-
-**Training** on CPU, about 10 hours for the word-level run:
+Training runs on CPU, about 10 hours for the word-level pass:
 
 ```bash
 python train/prepare_word.py
 python train/train.py --run v4 --data-dir data/tokenized_word --resume --ckpt-every 250
 ```
 
+`train/` holds the corpus prep, the transformer and the exporter. `out/` holds the ES5
+kernel and the retrieval code that actually ship. `pdf/` holds the assembler and its
+verifiers. `out/` and the PDF are generated, in the order prepare, train, export,
+index, build_pdf, verify_pdf.
+
 ---
 
-## Skills this touched
+## What it doesn't do
 
-For anyone reading this as a work sample, the practice areas are:
+It doesn't answer from knowledge. It retrieves and then continues, so ask it something
+outside the 420 passages and it refuses. That's correct behaviour and also a real
+limitation.
 
-**Machine learning.** Training a transformer from scratch in PyTorch, a cosine
-learning-rate schedule, checkpoint selection, int8 symmetric quantisation with per-row
-scales, distillation baselines, and bits-per-character as a tokeniser-independent
-comparison against pretrained reference models.
+The prose is mediocre. A 744K model on 2M tokens writes grammatical Victorian sentences
+that stop making sense, and the retrieval is the interesting part, not the writing.
 
-**Retrieval and ranking.** BM25 scoring, inverse document frequency, top-k selection,
-deterministic tie-breaking, and an abstention threshold calibrated against labelled
-in-domain and out-of-domain questions.
+A 256-token context is about 250 words, which is fine for one passage and useless for
+reasoning across documents. Word-level tokenisation means 7.71% of tokens are unknown,
+so rare words and proper names degrade. Acrobat has no typed arrays, so every matmul is
+a plain array of doubles and inference is slow by native standards.
 
-**Evaluation.** Held-out splits by book rather than by offset, a count-model baseline,
-three independent correctness checks for a ported implementation, and honest reporting
-of the cases that still fail.
+There's no OCR, no tables and no multi-language support. Text PDFs only.
 
-**Systems and runtime.** A hand-written binary format, a manifest-driven loader, base64
-and IEEE-754 decoding without library support, and ES5 written for a 2009-era
-interpreter with no typed arrays.
-
-**Services.** FastAPI with Pydantic validation, Prometheus counters and histograms,
-structured logging with trace IDs, and per-stage latency measurement.
-
-**What this does not cover.** No cloud deployment, no distributed execution and no
-job queue. It is a single-process service on one machine, and the training loop is
-CPU bound rather than parallel across workers. Adding a queue for ingestion and
-deploying the API to a free tier would close those gaps.
+And there's no cloud deployment, no job queue and no distributed execution. It's a
+single process on one machine. Adding a queue for ingestion and putting the API
+somewhere with a free tier would close that, and I haven't done either yet.
 
 ---
 
 ## Licence and data
 
 All training text is public domain from [Project Gutenberg](https://www.gutenberg.org/):
-ten novels including *Alice's Adventures in Wonderland*, *Pride and Prejudice*,
-*Moby Dick*, *Great Expectations* and *War and Peace*. Book IDs are listed in
-`data/tokenized/summary.json`. No private or employer documents were used.
+ten novels including *Alice's Adventures in Wonderland*, *Pride and Prejudice*, *Moby
+Dick*, *Great Expectations* and *War and Peace*. Book IDs are in
+`data/tokenized/summary.json`. No private or employer documents were used anywhere.

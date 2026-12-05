@@ -1,38 +1,36 @@
 {
  "present": {
   "Python": [
-   6,
+   5,
    [
     "python"
    ]
   ],
   "PyTorch": [
-   10,
+   6,
    [
     "pytorch",
     "torch"
    ]
   ],
   "ML frameworks": [
-   5,
+   3,
    [
     "pytorch"
    ]
   ],
   "model evaluation": [
-   12,
+   5,
    [
     "baseline",
-    "evaluation",
     "held-out",
     "perplexity"
    ]
   ],
   "retrieval systems": [
-   18,
+   11,
    [
     "bm25",
-    "ranking",
     "retrieval",
     "search"
    ]
@@ -41,44 +39,42 @@
    3,
    [
     "citation",
-    "grounded",
     "rag"
    ]
   ],
   "LLM": [
-   6,
+   5,
    [
     "language model",
     "transformer"
    ]
   ],
   "prompt engineering": [
-   2,
+   3,
    [
+    "condition",
     "prompt"
    ]
   ],
   "APIs": [
-   14,
+   9,
    [
     "api",
-    "endpoint",
     "fastapi"
    ]
   ],
   "cloud": [
-   4,
+   2,
    [
     "cloud",
     "deploy"
    ]
   ],
   "distributed": [
-   4,
+   3,
    [
     "distributed",
-    "queue",
-    "worker"
+    "queue"
    ]
   ],
   "performance": [
@@ -88,7 +84,7 @@
    ]
   ],
   "observability": [
-   7,
+   4,
    [
     "instrumented",
     "metrics",
@@ -97,17 +93,16 @@
    ]
   ],
   "data structures / algorithms": [
-   8,
+   5,
    [
     "manifest",
     "quantisation"
    ]
   ],
   "testing": [
-   17,
+   13,
    [
     "check",
-    "parity",
     "test",
     "verify"
    ]
@@ -122,5 +117,5 @@
   "'delve'/'crucial'/'seamless'": 0,
   "exclamation marks": 0
  },
- "words": 2016
+ "words": 1916
 }
