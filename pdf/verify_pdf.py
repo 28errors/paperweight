@@ -1,0 +1,95 @@
+"""Verify the built PDF actually contains the model, not just that it built.
+
+A green build proves reportlab wrote bytes. It does not prove the PDF contains the
+weight blob, the kernel, a working form field, or a script that Acrobat would run.
+This script checks structure, then rounds the base64 back through Python and
+compares it byte for byte with the blob that export.py wrote.
+
+Usage:  python pdf/verify_pdf.py
+"""
+from __future__ import annotations
+
+import base64
+import json
+import re
+import sys
+from pathlib import Path
+
+import pikepdf
+import pypdf
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def main() -> None:
+    pdf_path = ROOT / "pdf" / "paperweight.pdf"
+    checks: list[tuple[str, bool, str]] = []
+
+    with pikepdf.open(pdf_path) as pdf:
+        n_pages = len(pdf.pages)
+        checks.append(("pages", n_pages >= 18, f"{n_pages} pages"))
+
+        has_aa = "/AA" in pdf.Root
+        checks.append(("document actions", has_aa, "/AA present on catalog"))
+
+        aa = pdf.Root.get("/AA", {})
+        open_stream = aa.get("/Open") if aa else None
+        script = b""
+        if open_stream is not None:
+            script = bytes(open_stream.read_bytes())
+        checks.append(("embedded script", len(script) > 5000,
+                       f"{len(script)} bytes of JS in /AA/Open"))
+
+        has_kernel = b"buildEngine" in script and b"b64decode" in script
+        checks.append(("kernel in script", has_kernel,
+                       "buildEngine + b64decode both present"))
+
+        has_passages = b"generate" in script and b"nextLogits" in script
+        checks.append(("generation api in script", has_passages,
+                       "generate/nextLogits exposed"))
+
+        # The weight blob must be recoverable from the script text.
+        m = re.search(rb"PPW_B64\s*=\s*'([A-Za-z0-9+/=]+)'", script)
+        recovered = base64.b64decode(m.group(1)) if m else b""
+        checks.append(("weight blob recoverable", len(recovered) > 100000,
+                       f"{len(recovered)} bytes decoded from script"))
+
+        expected = json.loads((ROOT / "pdf" / "weights_meta.json").read_text())
+        checks.append(("blob size matches export",
+                       len(recovered) == expected["blob_bytes"],
+                       f"{len(recovered)} vs {expected['blob_bytes']}"))
+
+        # Magic + header round trip
+        checks.append(("blob magic", recovered[:4] == b"PPW1", repr(recovered[:4])))
+
+        # Form fields
+        fields = set()
+        for p in pdf.pages:
+            for a in p.obj.get("/Annots", []):
+                if a.get("/FT") == "/Tx" or a.get("/T") is not None:
+                    fields.add(str(a.get("/T")))
+        checks.append(("text fields", {"prompt", "output", "diag"} <= fields,
+                       f"found {sorted(fields)}"))
+
+        btns = [a for p in pdf.pages for a in p.obj.get("/Annots", [])
+                if a.get("/FT") == "/Btn"]
+        checks.append(("button widget", len(btns) >= 1,
+                       f"{len(btns)} button annotations"))
+
+    # Readable text layer: the weight pages must be extractable as text.
+    reader = pypdf.PdfReader(str(pdf_path))
+    text_pages = sum(1 for pg in reader.pages if "paperweight" in (pg.extract_text() or ""))
+    checks.append(("weight text readable", text_pages >= 15,
+                   f"{text_pages} pages carry the base64 header"))
+
+    width = max(len(c[0]) for c in checks)
+    failed = 0
+    for name, ok, detail in checks:
+        print(f"{name:<{width}}  {'PASS' if ok else 'FAIL'}  {detail}")
+        failed += 0 if ok else 1
+    print(f"\n{len(checks) - failed}/{len(checks)} checks passed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

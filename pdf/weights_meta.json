@@ -1,8 +1,10 @@
 {
+ "mode": "int8",
+ "dtype": "i1",
  "n_params": 110784,
  "n_tensors": 26,
  "vocab_size": 41,
- "blob_bytes": 111451,
+ "blob_bytes": 116799,
  "cfg": {
   "vocab_size": 41,
   "n_layer": 2,
@@ -12,8 +14,8 @@
   "ffn_mult": 4,
   "dropout": 0.0
  },
- "step": 1500,
- "val_loss": 1.5276566425959268,
+ "step": 2000,
+ "val_loss": 1.5077513376871745,
  "tensors": [
   {
    "name": "tok_emb",

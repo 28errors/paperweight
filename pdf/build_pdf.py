@@ -31,6 +31,46 @@ def wrap_for_pdf(s: str, width: int) -> list[str]:
     return textwrap.wrap(s, width=width) or [""]
 
 
+def add_button(pdf, rect, page_w, page_h, max_new: int) -> None:
+    """Attach a clickable widget with a /A JavaScript action.
+
+    reportlab 5 has no pushbutton in AcroForm, so the annotation is built by hand
+    here. The /A /JS action is what Acrobat runs on click; this is the only way to
+    get a button that actually calls into the kernel from the PDF itself.
+    """
+    import pikepdf
+
+    x, y, w_, h_ = rect
+    action = pikepdf.Dictionary(
+        S=pikepdf.Name("/JavaScript"),
+        JS=pdf.make_stream(f"ppwGo({max_new});".encode("utf-8")),
+    )
+    widget = pdf.make_indirect(pikepdf.Dictionary(
+        Type=pikepdf.Name("/Annot"),
+        Subtype=pikepdf.Name("/Widget"),
+        FT=pikepdf.Name("/Btn"),
+        F=4,                               # /Print
+        T=pikepdf.String("go"),
+        TU=pikepdf.String("Complete"),
+        Rect=pikepdf.Array([x, y, x + w_, y + h_]),
+        P=pdf.pages[0].obj,
+        A=action,
+        MK=pikepdf.Dictionary(CA=pikepdf.String("Complete")),
+    ))
+    page = pdf.pages[0]
+    if "/Annots" not in page.obj:
+        page.obj.Annots = pdf.make_indirect(pikepdf.Array([]))
+    page.obj.Annots.append(widget)
+    # Also register it in /AcroForm /Fields. pikepdf warns loudly when a widget is
+    # only reachable through a page's /Annots, and Acrobat follows the AcroForm
+    # tree when it decides what to render and what to run actions for.
+    if "/AcroForm" not in pdf.Root:
+        pdf.Root.AcroForm = pdf.make_indirect(pikepdf.Dictionary(
+            Fields=pikepdf.Array([]), DA=pdf.make_stream(b"/Helv 0 Tf 0 g"),
+        ))
+    pdf.Root.AcroForm.Fields.append(widget)
+
+
 def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
     wjs = weights_js.read_text(encoding="utf-8")
     kjs = kernel_js.read_text(encoding="utf-8")
@@ -83,13 +123,16 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
         borderWidth=1, fontSize=11, value="alice was",
         fieldFlags="multiline",
     )
-    c.acroForm.pushbutton(
-        name="go", caption="Complete", tooltip="Run the model",
-        x=lm + prompt_rect[2] + 8 * mm, y=prompt_rect[1] + 4 * mm,
-        width=34 * mm, height=9 * mm, fontSize=10,
-        # /A javascript action: this is what Acrobat runs on click.
-        onClick=f"ppwGo({max_new})",
-    )
+    # reportlab has no pushbutton, so it is drawn here and attached as a real
+    # widget annotation with a /A JavaScript action further down.
+    btn_rect = (lm + prompt_rect[2] + 8 * mm, prompt_rect[1] + 4 * mm,
+                34 * mm, 9 * mm)
+    c.setFillColorRGB(0.11, 0.31, 0.85)
+    c.rect(btn_rect[0], btn_rect[1], btn_rect[2], btn_rect[3], stroke=0, fill=1)
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("Helvetica-Bold", 10)
+    c.drawCentredString(btn_rect[0] + btn_rect[2] / 2, btn_rect[1] + 3.1 * mm, "Complete")
+    c.setFillColorRGB(0, 0, 0)
 
     y = prompt_rect[1] - 8 * mm
     c.setFont("Helvetica-Bold", 9)
@@ -99,7 +142,7 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
         name="output", tooltip="Model output",
         x=lm, y=y - 34 * mm, width=w - 2 * lm, height=34 * mm,
         borderWidth=1, fontSize=11, value="",
-        fieldFlags="multiline readonly",
+        fieldFlags="multiline",
     )
     y = y - 40 * mm
     c.setFont("Helvetica-Bold", 9)
@@ -109,7 +152,7 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
         name="diag", tooltip="Status",
         x=lm, y=y - 20 * mm, width=w - 2 * lm, height=20 * mm,
         borderWidth=1, fontSize=7, value="not run",
-        fieldFlags="multiline readonly",
+        fieldFlags="multiline",
     )
 
     c.setFont("Helvetica-Oblique", 7)
@@ -125,7 +168,7 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
         chunk = rows[idx:idx + per_page]
         c.setFont("Courier", size)
         c.drawString(lm - 4 * mm, h - tm + 4 * mm,
-                     f"paperweight — int8 weights, base64 — page {page_no}")
+                     f"paperweight, int8 weights, base64, page {page_no}")
         yy = h - tm - 2 * mm
         for line in chunk:
             c.drawString(lm, yy, line)
@@ -148,11 +191,14 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int) -> dict:
     driver = f"""
 var PPWMAXNEW = {max_new};
 var PPWENGINE = null;
-function ppwField(n) {{ return this.getField(n); }}
+/* Captured once: inside a plain function call `this` is not the document, so
+ * every helper goes through this reference instead of relying on binding. */
+var PPWDOC = this;
+function ppwField(n) {{ return PPWDOC.getField(n); }}
 function ppwErr(m) {{ try {{ ppwField('diag').value = String(m); }} catch (e) {{}} }}
 function ppwInit() {{
   try {{
-    PPWENGINE = PPW.buildEngine('PPW_B64 = \\'' + PPW_B64 + '\\'');
+    PPWENGINE = PPW.buildEngine(PPW_B64);
   }} catch (e) {{ ppwErr('init: ' + e); }}
 }}
 function ppwGo(n) {{
@@ -176,6 +222,7 @@ ppwInit();
         pdf.Root.AA = pdf.make_indirect(
             pikepdf.Dictionary(Open=pdf.make_stream(body.encode("utf-8")))
         )
+        add_button(pdf, btn_rect, w, h, max_new)
         pdf.save(out, linearize=False)
 
 
@@ -186,8 +233,8 @@ ppwInit();
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--weights", default=str(OUT / "weights.js"))
-    ap.add_argument("--kernel", default=str(OUT / "kernel.js"))
+    ap.add_argument("--weights", default=str(ROOT / "out" / "weights.js"))
+    ap.add_argument("--kernel", default=str(ROOT / "out" / "kernel.js"))
     ap.add_argument("--out", default=str(OUT / "paperweight.pdf"))
     ap.add_argument("--max-new", type=int, default=40)
     args = ap.parse_args()

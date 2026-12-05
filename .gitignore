@@ -9,3 +9,7 @@ out/weights_meta.json
 out/build_info.json
 eval/parity_result.json
 eval/report.json
+pdf/paperweight.pdf
+out/weights_f32.js
+eval/parity_f32.json
+eval/generate_result.json

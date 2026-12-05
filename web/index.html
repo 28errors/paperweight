@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paperweight — a language model in a PDF</title>
+<title>paperweight: a language model in a PDF</title>
 <style>
   :root { --ink:#14161a; --mut:#666c78; --line:#dfe3ea; --bg:#fbfbfd; --acc:#1d4ed8; }
   * { box-sizing:border-box; }
@@ -57,16 +57,16 @@
 
   <div class="stat">
     <span>tokens <b id="s-tok">0</b></span>
-    <span>elapsed <b id="s-ms">—</b></span>
-    <span>ms/token <b id="s-mpt">—</b></span>
-    <span>ctx <b id="s-ctx">—</b></span>
-    <span>d_model <b id="s-d">—</b></span>
-    <span>layers <b id="s-l">—</b></span>
+    <span>elapsed <b id="s-ms">, </b></span>
+    <span>ms/token <b id="s-mpt">, </b></span>
+    <span>ctx <b id="s-ctx">, </b></span>
+    <span>d_model <b id="s-d">, </b></span>
+    <span>layers <b id="s-l">, </b></span>
   </div>
 
   <div class="note">
     Trained from scratch on <em>Alice's Adventures in Wonderland</em> (Project Gutenberg, public
-    domain) on a CPU. Quantised to int8, decoded by a hand-written base64 parser — Acrobat's PDF
+    domain) on a CPU. Quantised to int8, decoded by a hand-written base64 parser, Acrobat's PDF
     JavaScript has no <code>atob</code>. Every number above is measured at runtime, not asserted.
   </div>
 </div>
@@ -83,7 +83,7 @@
     promptEl = document.getElementById('prompt');
     btn = document.getElementById('go');
     try {
-      engine = PPW.buildEngine('PPW_B64 = \'' + PPW_B64 + '\'');
+      engine = PPW.buildEngine(PPW_B64);
       document.getElementById('s-ctx').textContent = engine.cfg.ctx;
       document.getElementById('s-d').textContent = engine.cfg.dModel;
       document.getElementById('s-l').textContent = engine.cfg.nLayer;
@@ -94,7 +94,7 @@
       document.getElementById('clear').addEventListener('click', function () {
         out.innerHTML = '<span class="cursor"></span>';
         ['s-tok','s-ms','s-mpt'].forEach(function (id) {
-          document.getElementById(id).textContent = id === 's-tok' ? '0' : '—';
+          document.getElementById(id).textContent = id === 's-tok' ? '0' : ', ';
         });
       });
     } catch (e) {
@@ -114,7 +114,7 @@
       document.getElementById('s-tok').textContent = res.tokens;
       document.getElementById('s-ms').textContent = Math.round(dt);
       document.getElementById('s-mpt').textContent =
-        res.tokens ? (dt / res.tokens).toFixed(1) : '—';
+        res.tokens ? (dt / res.tokens).toFixed(1) : ', ';
     } catch (e) {
       errEl.textContent = 'generation failed: ' + e.message;
     } finally {

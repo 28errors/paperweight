@@ -97,23 +97,28 @@ var PPW = (function () {
     return a;
   }
 
-  function matvec(W, x, rows, cols,  /* out */ y) {
-    var r, c, acc, Wi;
+  function matvec(W, s, x, rows, cols,  /* out */ y) {
+    var r, c, acc, Wi, sr;
     for (r = 0; r < rows; r++) {
       acc = 0; Wi = r * cols;
       for (c = 0; c < cols; c++) acc += W[Wi + c] * x[c];
-      y[r] = acc;
+      sr = s.length === 1 ? s[0] : s[r];
+      y[r] = acc * sr;
     }
   }
 
-  function layerNorm(x, w, b, off, d, eps) {
+  function layerNorm(x, w, b, ws, bs, off, d, eps) {
     var i, mu = 0, v = 0, z;
     for (i = 0; i < d; i++) mu += x[off + i];
     mu /= d;
     for (i = 0; i < d; i++) { z = x[off + i] - mu; v += z * z; }
     v /= d;
-    var inv = 1 / Math.sqrt(v + eps);
-    for (i = 0; i < d; i++) x[off + i] = (x[off + i] - mu) * inv * w[i] + b[i];
+    var inv = 1 / Math.sqrt(v + eps), sw, sb;
+    for (i = 0; i < d; i++) {
+      sw = ws.length === 1 ? ws[0] : ws[i];
+      sb = bs.length === 1 ? bs[0] : bs[i];
+      x[off + i] = (x[off + i] - mu) * inv * (w[i] * sw) + b[i] * sb;
+    }
   }
 
   function gelu(x) {
@@ -122,10 +127,8 @@ var PPW = (function () {
   }
 
   /* ------------------------------------------------------------- engine */
-  function buildEngine(jsText) {
-    var m = jsText.match(/PPW_B64\s*=\s*'([A-Za-z0-9+\/=]+)'/);
-    if (!m) throw new Error('weights not found');
-    var r = new Reader(b64decode(m[1]));
+  function buildEngine(b64) {
+    var r = new Reader(b64decode(b64));
 
     var magic = '';
     var i;
@@ -136,6 +139,9 @@ var PPW = (function () {
     var nTensor = r.u16();
     var cfg = { nLayer: r.u16(), nHead: r.u16(), dModel: r.u16(), ctx: r.u16(),
                 ffnMult: r.u16(), reserved: r.u16() };
+    /* dtype travels in the blob header: 1 = float32, 0 = int8. A blob is
+     * self-describing, so the loader cannot be handed the wrong one. */
+    var isF32 = cfg.reserved === 1;
 
     var itos = [], stoi = {};
     for (i = 0; i < vocabN; i++) {
@@ -146,30 +152,56 @@ var PPW = (function () {
     var manifest = [], t;
     for (t = 0; t < nTensor; t++) {
       var nlen = r.u8(), name = r.utf8(nlen);
-      manifest.push({ name: name, rows: r.u32(), cols: r.u32() });
+      manifest.push({ name: name, rows: r.u32(), cols: r.u32(), nScale: r.u32() });
     }
     var scales = [];
-    for (t = 0; t < nTensor; t++) scales.push(r.f32());
+    for (t = 0; t < nTensor; t++) {
+      var cnt = manifest[t].nScale, row = [], k;
+      for (k = 0; k < cnt; k++) row.push(r.f32());
+      scales.push(row);
+    }
 
-    /* Dequantise once. int8 raw bytes are signed two's complement in the blob. */
+    /* Dequantise once. int8 bytes are signed two's complement; f32 is raw IEEE754.
+     * Scales are per-row, so the multiply happens per row rather than per tensor,
+     * which is what lets one matrix hold rows of very different magnitudes. */
     var W = {};
     for (t = 0; t < nTensor; t++) {
-      var mm = manifest[t], n = mm.rows * mm.cols, raw = r.bytes(n);
-      var arr = mkMat(mm.rows, mm.cols), s = scales[t], k;
-      for (k = 0; k < n; k++) {
-        var u = raw[k] & 0xff;
-        arr[k] = (u > 127 ? u - 256 : u) * s;
+      var mm = manifest[t], n = mm.rows * mm.cols, arr, k;
+      if (isF32) {
+        arr = mkMat(n);
+        for (k = 0; k < n; k++) arr[k] = r.f32();
+      } else {
+        var raw = r.bytes(n);
+        arr = mkMat(n);
+        for (k = 0; k < n; k++) {
+          var u = raw[k] & 0xff;
+          arr[k] = (u > 127 ? u - 256 : u);
+        }
       }
       W[mm.name] = arr;
     }
+    /* row scale for tensor name, row r */
+    function scaleOf(name, r) {
+      var s = scales[scaleIndex[name]];
+      return s.length === 1 ? s[0] : s[r];
+    }
+    var scaleIndex = {}, si;
+    for (si = 0; si < manifest.length; si++) scaleIndex[manifest[si].name] = si;
+    /* short alias used all over the forward pass */
+    function S(name) { return scales[scaleIndex[name]]; }
 
     var d = cfg.dModel, nh = cfg.nHead, hd = d / nh, ctx = cfg.ctx;
 
     function embed(ids) {
       var T = ids.length, x = mkMat(T, d), p, q;
+      var te = S('tok_emb'), pe = S('pos_emb');
       for (p = 0; p < T; p++) {
         var base = ids[p] * d, pos = p * d;
-        for (q = 0; q < d; q++) x[p * d + q] = W.tok_emb[base + q] + W.pos_emb[pos + q];
+        for (q = 0; q < d; q++) {
+          x[p * d + q] =
+            W.tok_emb[base + q] * (te.length === 1 ? te[0] : te[ids[p]]) +
+            W.pos_emb[pos + q] * (pe.length === 1 ? pe[0] : pe[p]);
+        }
       }
       return x;
     }
@@ -178,12 +210,12 @@ var PPW = (function () {
     function block(x, T, layer, logitsTrace) {
       var xf = 'b' + layer + '.', p, q, r2, h2;
       var h = x.slice(0);
-      for (p = 0; p < T; p++) layerNorm(h, W[xf + 'ln1_w'], W[xf + 'ln1_b'], p * d, d, 1e-5);
+      for (p = 0; p < T; p++) layerNorm(h, W[xf + 'ln1_w'], W[xf + 'ln1_b'], S(xf + 'ln1_w'), S(xf + 'ln1_b'), p * d, d, 1e-5);
 
       var qkv = mkMat(T, 3 * d), tmp = mkMat(3 * d);
       for (p = 0; p < T; p++) {
-        matvec(W[xf + 'attn_w'], h.slice(p * d, p * d + d), 3 * d, d, tmp);
-        for (q = 0; q < 3 * d; q++) qkv[p * 3 * d + q] = tmp[q] + W[xf + 'attn_b'][q];
+        matvec(W[xf + 'attn_w'], S(xf + 'attn_w'), h.slice(p * d, p * d + d), 3 * d, d, tmp);
+        for (q = 0; q < 3 * d; q++) qkv[p * 3 * d + q] = tmp[q] + W[xf + 'attn_b'][q] * S(xf + 'attn_b')[0];
       }
 
       /* attention per head; A is recomputed per query to keep memory at O(T) */
@@ -218,18 +250,18 @@ var PPW = (function () {
 
       var proj = mkMat(d);
       for (p = 0; p < T; p++) {
-        matvec(W[xf + 'proj_w'], out.slice(p * d, p * d + d), d, d, proj);
-        for (q = 0; q < d; q++) x[p * d + q] += proj[q] + W[xf + 'proj_b'][q];
+        matvec(W[xf + 'proj_w'], S(xf + 'proj_w'), out.slice(p * d, p * d + d), d, d, proj);
+        for (q = 0; q < d; q++) x[p * d + q] += proj[q] + W[xf + 'proj_b'][q] * S(xf + 'proj_b')[0];
       }
 
       var h2b = x.slice(0);
-      for (p = 0; p < T; p++) layerNorm(h2b, W[xf + 'ln2_w'], W[xf + 'ln2_b'], p * d, d, 1e-5);
+      for (p = 0; p < T; p++) layerNorm(h2b, W[xf + 'ln2_w'], W[xf + 'ln2_b'], S(xf + 'ln2_w'), S(xf + 'ln2_b'), p * d, d, 1e-5);
       var fd = cfg.ffnMult * d, f1 = mkMat(fd);
       for (p = 0; p < T; p++) {
-        matvec(W[xf + 'ff1_w'], h2b.slice(p * d, p * d + d), fd, d, f1);
-        for (q = 0; q < fd; q++) f1[q] = gelu(f1[q] + W[xf + 'ff1_b'][q]);
-        matvec(W[xf + 'ff2_w'], f1, d, fd, proj);
-        for (q = 0; q < d; q++) x[p * d + q] += proj[q] + W[xf + 'ff2_b'][q];
+        matvec(W[xf + 'ff1_w'], S(xf + 'ff1_w'), h2b.slice(p * d, p * d + d), fd, d, f1);
+        for (q = 0; q < fd; q++) f1[q] = gelu(f1[q] + W[xf + 'ff1_b'][q] * S(xf + 'ff1_b')[0]);
+        matvec(W[xf + 'ff2_w'], S(xf + 'ff2_w'), f1, d, fd, proj);
+        for (q = 0; q < d; q++) x[p * d + q] += proj[q] + W[xf + 'ff2_b'][q] * S(xf + 'ff2_b')[0];
       }
       return x;
     }
@@ -237,12 +269,13 @@ var PPW = (function () {
     function forward(ids) {
       var T = ids.length, x = embed(ids), l;
       for (l = 0; l < cfg.nLayer; l++) x = block(x, T, l);
-      /* tied head: logits[v] = dot(last hidden, tok_emb[v]) */
+      /* tied head: logits[v] = dot(last hidden, tok_emb[v]), then tok_emb's row scale */
       var last = x.slice((T - 1) * d, T * d), logits = mkMat(vocabN), v, q;
+      var ts = S('tok_emb');
       for (v = 0; v < vocabN; v++) {
         var base = v * d, acc = 0;
         for (q = 0; q < d; q++) acc += last[q] * W.tok_emb[base + q];
-        logits[v] = acc;
+        logits[v] = acc * (ts.length === 1 ? ts[0] : ts[v]);
       }
       return logits;
     }

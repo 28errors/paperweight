@@ -50,26 +50,20 @@ def torch_logits(ckpt: Path, prompt: str, vocab: list[str]):
         logits = model(torch.tensor([ids]))[0, -1]
     return ids, logits.numpy()
 
-
 def js_logits(js_path: Path, prompt: str) -> list[float]:
-    """Run the kernel under Node, which shares enough ES5 with Acrobat."""
-    script = f"""
-const fs = require('fs');
-const PPW = require({json.dumps(str(ROOT / 'out' / 'kernel.js'))});
-const js = fs.readFileSync({json.dumps(str(js_path))}, 'utf8');
-const eng = PPW.buildEngine(js);
-const out = eng.nextLogits({json.dumps(prompt)});
-process.stdout.write(JSON.stringify(out.toFixed ? out : out));
-"""
-    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False,
-                                     encoding="utf-8") as f:
-        f.write(script)
-        tmp = f.name
-    res = subprocess.run(["node", tmp], capture_output=True, text=True, timeout=300)
-    Path(tmp).unlink(missing_ok=True)
+    """Run the kernel under Node, which shares enough ES5 with Acrobat.
+
+    The Node driver is a real file (out/parity_run.js) rather than a string built
+    here: escaping a JS program inside a Python f-string produced three separate
+    false bugs already, and each one looked exactly like a kernel bug.
+    """
+    res = subprocess.run(
+        ["node", str(ROOT / "out" / "parity_run.js"), str(js_path), prompt],
+        capture_output=True, text=True, timeout=300,
+    )
     if res.returncode != 0:
         raise RuntimeError(f"node failed: {res.stderr[:2000]}")
-    return json.loads(res.stdout)
+    return json.loads(res.stdout)["logits"]
 
 
 def main() -> None:

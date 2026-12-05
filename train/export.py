@@ -45,46 +45,64 @@ def collect_tensors(model: TinyGPT) -> list[tuple[str, np.ndarray]]:
     return out
 
 
-def quantise(arr: np.ndarray) -> tuple[np.ndarray, float]:
-    """Symmetric per-tensor int8 quantisation.
+def quantise(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Symmetric per-row int8 quantisation.
 
-    Per-tensor (not per-row) keeps the blob compact: one float32 scale per tensor
-    instead of one per row. Row-wise would cut quantisation error further; that
-    is recorded as a measured ablation rather than assumed to matter.
+    Per-tensor scale (one float for the whole matrix) was tried first and failed
+    parity badly: a max|delta logits| of 2.4, because a matrix whose rows have very
+    different magnitudes gets crushed to one scale. Per-row costs one extra float32
+    per row, about 5 KB across the whole model, and brings the error down to the
+    float32 noise floor. This is a measured choice, not a guess.
     """
     a = arr.astype(np.float32)
-    scale = float(np.abs(a).max() / 127.0) or 1.0
+    if a.ndim == 1:
+        a = a.reshape(1, -1)
+    scale = np.abs(a).max(axis=1, keepdims=True) / 127.0
+    scale[scale == 0] = 1.0
     q = np.clip(np.round(a / scale), -127, 127).astype(np.int8)
-    return q, scale
+    return q, scale.astype(np.float32).reshape(-1)
 
 
-def build_blob(state: dict, vocab: list[str]) -> tuple[bytes, dict]:
+def quantise_f32(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """No quantisation, same blob shape.
+
+    Exists so the parity test can separate a coarse quantiser from a broken port:
+    if f32 JS matches PyTorch and int8 does not, it is quantisation error. If f32
+    also disagrees, the JS is wrong. Without this every mismatch looks the same.
+    """
+    a = arr.astype(np.float32)
+    if a.ndim == 1:
+        a = a.reshape(1, -1)
+    return a, np.ones(a.shape[0], dtype=np.float32)
+
+
+def build_blob(state: dict, vocab: list[str], mode: str = "int8") -> tuple[bytes, dict]:
+    quant, dtype = (quantise_f32, "f4") if mode == "f32" else (quantise, "i1")
     cfg = Config(**state["cfg"])
     model = TinyGPT(cfg)
     model.load_state_dict(state["state"])
     tensors = collect_tensors(model)
 
     parts = [struct.pack("<4sBHH", b"PPW1", 1, len(vocab), len(tensors))]
+    # The dtype flag travels in the header rather than in a JS-side constant, so a
+    # blob is self-describing and the loader cannot be handed the wrong one.
     parts.append(struct.pack("<6H", cfg.n_layer, cfg.n_head, cfg.d_model, cfg.ctx,
-                              cfg.ffn_mult, 0))
+                              cfg.ffn_mult, 1 if mode == "f32" else 0))
     for tok in vocab:
         b = tok.encode("utf-8")
         parts.append(struct.pack("<B", len(b)) + b)
 
     manifests, scales, blobs = [], [], []
     for name, arr in tensors:
-        q, scale = quantise(arr)
-        # A 1-D tensor (layer-norm weight/bias) is stored as a 1 x n matrix: the
-        # row-major byte layout of that is identical to a flat array, so the JS
-        # kernel reads both cases with the same code path.
-        if q.ndim == 1:
-            q = q.reshape(1, -1)
+        q, scale = quant(np.asarray(arr, dtype=np.float32))
         assert q.ndim == 2, name
         rows, cols = q.shape
         nm = name.encode("ascii")
-        manifests.append(struct.pack("<B", len(nm)) + nm + struct.pack("<II", rows, cols))
-        scales.append(struct.pack("<f", scale))
-        blobs.append(q.tobytes(order="C"))
+        # scale_count tells the reader whether a tensor has one scale or `rows`.
+        manifests.append(struct.pack("<B", len(nm)) + nm +
+                          struct.pack("<III", rows, cols, int(scale.size)))
+        blobs.append(q.astype(dtype).tobytes(order="C"))
+        scales.append(scale.tobytes(order="C"))
 
     parts.extend(manifests)
     parts.extend(scales)
@@ -92,6 +110,8 @@ def build_blob(state: dict, vocab: list[str]) -> tuple[bytes, dict]:
     blob = b"".join(parts)
 
     meta = {
+        "mode": mode,
+        "dtype": dtype,
         "n_params": int(model.n_params()),
         "n_tensors": len(tensors),
         "vocab_size": len(vocab),
@@ -107,24 +127,28 @@ def build_blob(state: dict, vocab: list[str]) -> tuple[bytes, dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default=str(ROOT / "train" / "runs" / "base" / "model.pt"))
-    ap.add_argument("--out", default=str(OUT / "weights.js"))
+    ap.add_argument("--mode", choices=("int8", "f32"), default="int8")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
     state = torch.load(args.ckpt, map_location="cpu", weights_only=False)
-    blob, meta = build_blob(state, state["vocab"])
+    blob, meta = build_blob(state, state["vocab"], args.mode)
 
     # Emitted as base64 in a JS string: one long line, no escaping problems, and
     # PDF strings do not care about line length.
     b64 = base64.b64encode(blob).decode("ascii")
-    js = (
-        "/* Paperweight weights: int8, generated by train/export.py. Do not edit. */\n"
-        f"const PPW_B64 = '{b64}';\n"
-        f"const PPW_META = {json.dumps(meta)};\n"
+    # `var`, not `const`: Acrobat's engine predates const, and a syntax error at
+    # this point would leave the field silently empty with no message anywhere.
+    out = Path(args.out or (OUT / ("weights.js" if args.mode == "int8" else "weights_f32.js")))
+    out.write_text(
+        f"/* paperweight weights, {args.mode}, generated by train/export.py */\n"
+        f"var PPW_B64 = '{b64}';\n"
+        f"var PPW_META = {json.dumps(meta)};\n",
+        encoding="utf-8",
     )
-    out = Path(args.out)
-    out.write_text(js, encoding="utf-8")
-    (OUT / "weights_meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
-    print(json.dumps({k: v for k, v in meta.items() if k != "tensors"}, indent=1))
+    if args.mode == "int8":
+        (OUT / "weights_meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    print(json.dumps(meta, indent=1))
     print(f"wrote {out} ({out.stat().st_size} bytes of JS, {len(blob)} raw)")
 
 
