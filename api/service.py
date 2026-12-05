@@ -4,15 +4,21 @@ The PDF and the browser demo both run entirely client side, which is the point o
 the project. This module exists because an internship posting asks for an API and
 for observability, and "it runs in a PDF" does not demonstrate either.
 
-So the same retrieval and generation logic is exposed over HTTP, with the two things
-a service needs that a static file cannot have:
+So the same retrieval-augmented generation pipeline is exposed over HTTP, with the
+two things a service needs that a static file cannot have:
 
   * per-stage latency, so you can say which part of the pipeline is slow
   * structured logs with a request id, so a request can be followed end to end
 
-The retrieval here is the Python reference implementation from eval/, which is the
-same algorithm the ES5 version implements; eval/retrieval_parity.py is what keeps
-the two honest. Generation goes through Ollama, because re-implementing the char or
+The pipeline is the one in out/grounded.js, in four steps: retrieve from the BM25
+index, filter by the rare-term abstention rule, generate a continuation of the
+winning passage, then attach the citation. Every stage is timed separately and
+labelled with the same names the ES5 version uses, so a trace here and a debug log
+in the PDF describe the same work.
+
+The retrieval is the Python reference implementation from eval/, which is the same
+algorithm the ES5 version implements; eval/retrieval_parity.py is what keeps the two
+in agreement. Generation goes through Ollama, because re-implementing the char or
 word model in Python for the API would be a third copy of the same forward pass and
 a third thing to keep in sync for no gain.
 
@@ -46,9 +52,16 @@ REQUESTS = Counter("ppw_requests_total", "HTTP requests", ["route", "status"])
 ASK_LATENCY = Histogram("ppw_ask_seconds", "End to end /ask latency",
                         buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25,
                                  0.5, 1.0, 2.5, 5.0))
-STAGE_LATENCY = Histogram("ppw_stage_seconds", "Per stage latency", ["stage"],
+STAGE_LATENCY = Histogram("ppw_rag_stage_seconds",
+                          "Per stage latency of the RAG pipeline", ["stage"],
                           buckets=(0.0005, 0.001, 0.0025, 0.005, 0.01,
                                    0.025, 0.05, 0.1, 0.5, 1.0))
+
+# Stage names match out/grounded.js STAGES, so a Prometheus label here and a debug
+# line in the PDF refer to the same unit of work.
+RETRIEVE = "rag.retrieve"
+GENERATE = "rag.generate"
+VERIFY = "rag.verify"
 ABSTENTIONS = Counter("ppw_abstentions_total", "Questions refused for lack of evidence")
 ANSWERED = Counter("ppw_answered_total", "Questions answered with a citation")
 RETRIEVED_SCORE = Histogram("ppw_bm25_score", "BM25 score of the winning passage",
@@ -211,7 +224,7 @@ def ask(req: AskRequest) -> AskResponse:
     t1 = time.perf_counter()
     hits = r.search(req.question, req.top_k)
     timings["retrieve"] = round((time.perf_counter() - t1) * 1000, 3)
-    STAGE_LATENCY.labels("retrieve").observe(time.perf_counter() - t1)
+    STAGE_LATENCY.labels(RETRIEVE).observe(time.perf_counter() - t1)
 
     if not hits:
         ABSTENTIONS.inc()
@@ -226,7 +239,7 @@ def ask(req: AskRequest) -> AskResponse:
     t2 = time.perf_counter()
     rare = r.rare_hits(req.question, passage["text"])
     timings["verify"] = round((time.perf_counter() - t2) * 1000, 3)
-    STAGE_LATENCY.labels("verify").observe(time.perf_counter() - t2)
+    STAGE_LATENCY.labels(VERIFY).observe(time.perf_counter() - t2)
     RETRIEVED_SCORE.observe(best["score"])
 
     if rare < _MIN_RARE:

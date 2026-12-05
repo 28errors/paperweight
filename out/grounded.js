@@ -1,14 +1,29 @@
-/* paperweight grounded answering: retrieve, condition, generate, cite.
+/* paperweight grounded answering: a retrieval-augmented generation pipeline,
+ * compressed until it fits inside a PDF.
  *
- * This is the piece that turns the PDF from "a model that writes Victorian prose"
- * into "a model that answers from a passage and tells you which one".
+ * RAG normally means five things: a chunker, an embedder, a vector index, a
+ * retriever and a generator. This file is stages 4 and 5 only, because stages 1
+ * to 3 happen at build time and their output gets printed into the document:
+ *
+ *   1. chunk      train/build_index.py, 420 passages of about 46 words
+ *   2. embed      SKIPPED - see below
+ *   3. index      BM25 term document frequencies, 2,322 terms
+ *   4. retrieve   retriever.search(), top-k by score          <- here
+ *   5. generate   engine.generateFromIds(), conditioned       <- here
+ *
+ * Why the embedder is missing and not merely small: a dense index needs a second
+ * neural network, and the whole premise is that this document carries exactly one
+ * set of weights. BM25 needs no weights at all, so "retrieve" is a few thousand
+ * integer comparisons against a term frequency table that costs 148 KiB printed.
+ * The cost is that BM25 matches words rather than meaning, which is why the
+ * abstention logic below is more careful than you would need with vectors.
  *
  * Why grounding helps a model this small: it has no knowledge to fall back on, so
  * left alone it drifts. Handed a relevant passage, it only has to continue the
  * text in front of it, which is the one thing a 744K model can do well. The
  * retrieval is what supplies the content.
  *
- * The honesty rules that matter:
+ * The rules that matter:
  *   - if nothing scores, say so and do NOT generate. An ungrounded completion is
  *     the failure mode this whole module exists to avoid.
  *   - the citation is the passage the model was ACTUALLY conditioned on, not a
@@ -16,8 +31,14 @@
  *
  * ES5, no dependencies, runs inside the PDF and in the browser unchanged.
  */
-var PPW_ASK = (function () {
+var PPW_RAG = (function () {
   'use strict';
+
+  /* Pipeline stage names, used by the API's per-stage latency histograms and by
+   * the trace spans, so the metrics label the same stages this comment block
+   * describes. */
+  var STAGES = { RETRIEVE: 'rag.retrieve', GENERATE: 'rag.generate',
+                 VERIFY: 'rag.verify' };
 
   /* A passage is refused below this BM25 score. Chosen from the observed
    * distribution: a genuine two-term match lands above ~1.0, while a query whose
@@ -130,10 +151,19 @@ var PPW_ASK = (function () {
       };
     }
 
-    return { ask: ask, minScore: minScore, minIdf: minIdf, maxNew: maxNew };
+    return { ask: ask, minScore: minScore, minIdf: minIdf, maxNew: maxNew,
+             stages: STAGES };
   }
 
-  return { build: build };
+  return { build: build, stages: STAGES };
 })();
 
-if (typeof module !== 'undefined' && module.exports) { module.exports = PPW_ASK; }
+/* Backwards-compatible alias. The PDF script and web/index.html both reference
+ * PPW_ASK, and the rename is not worth a coordinated update across generated
+ * files, so the old name stays bound to the same object. */
+var PPW_ASK = PPW_RAG;
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = PPW_RAG;
+  module.exports.PPW_ASK = PPW_RAG;
+}
