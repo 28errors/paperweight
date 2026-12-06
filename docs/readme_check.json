@@ -20,15 +20,14 @@
    ]
   ],
   "model evaluation": [
-   5,
+   7,
    [
-    "baseline",
     "held-out",
     "perplexity"
    ]
   ],
   "retrieval systems": [
-   13,
+   12,
    [
     "bm25",
     "retrieval",
@@ -36,7 +35,7 @@
    ]
   ],
   "RAG": [
-   5,
+   6,
    [
     "citation",
     "rag",
@@ -51,14 +50,14 @@
    ]
   ],
   "prompt engineering": [
-   3,
+   6,
    [
     "condition",
     "prompt"
    ]
   ],
   "APIs": [
-   9,
+   8,
    [
     "api",
     "fastapi"
@@ -94,14 +93,14 @@
    ]
   ],
   "data structures / algorithms": [
-   5,
+   4,
    [
     "manifest",
     "quantisation"
    ]
   ],
   "testing": [
-   13,
+   17,
    [
     "check",
     "test",
@@ -118,5 +117,5 @@
   "'delve'/'crucial'/'seamless'": 0,
   "exclamation marks": 0
  },
- "words": 1976
+ "words": 2500
 }
