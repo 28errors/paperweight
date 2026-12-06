@@ -27,3 +27,4 @@ docs/README-OLD.md
 # and a README that cannot show its own deliverable is a weak README. It is 350 KB.
 # Rebuild with: python pdf/build_pdf.py
 
+web/paperweight.pdf

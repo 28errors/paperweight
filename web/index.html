@@ -32,28 +32,32 @@
   }
 
   main {
-    max-width: 680px;
+    max-width: 920px;
     margin: 0 auto;
-    padding: 72px 24px 96px;
+    padding: 72px 32px 96px;
   }
 
   h1 {
-    font-size: 38px;
-    line-height: 1.18;
+    font-size: 42px;
+    line-height: 1.16;
     letter-spacing: -0.022em;
     font-weight: 600;
     margin: 0 0 20px;
+    /* Two balanced lines rather than a full first line and a short orphan under it.
+       Supported in every current browser; older ones just wrap normally. */
+    text-wrap: balance;
   }
 
   .num { color: var(--amber); font-weight: 700; }
 
-  p { margin: 0 0 18px; }
+  p { margin: 0 0 18px; max-width: 68ch; }
 
   .lede {
     font-size: 19px;
     line-height: 1.6;
     color: var(--mid);
     margin-bottom: 40px;
+    max-width: 62ch;
   }
 
   .lede b { color: var(--fg); font-weight: 600; }
@@ -379,7 +383,7 @@
     <li><span class="n">18.09</span><span class="d"><b>perplexity on text it never saw</b>, against 38.51 for counting word pairs on the same slice. Good for its size, far from a real model.</span></li>
     <li><span class="n">no plugs</span><span class="d">Every word of the weights is printed on the pages. Delete them and it stops working.</span></li>
     <li><span class="n">offline</span><span class="d">It runs inside the PDF. No server, no API key, no network, nothing to install.</span></li>
-    <li><span class="n">Acrobat only</span><span class="d">Chrome and Firefox do not run JavaScript inside PDFs. This page works anywhere, the PDF needs a real reader.</span></li>
+    <li><span class="n">Acrobat</span><span class="d"><b>is the only full target.</b> Chrome and Firefox do run JavaScript inside PDFs, but only a fraction of the API, and this file uses things the browsers leave out. In Acrobat it works as designed.</span></li>
   </ul>
 
   <footer>
