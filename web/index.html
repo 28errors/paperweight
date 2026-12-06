@@ -45,7 +45,7 @@
     margin: 0 0 20px;
   }
 
-  .num { color: var(--amber); }
+  .num { color: var(--amber); font-weight: 700; }
 
   p { margin: 0 0 18px; }
 
@@ -80,47 +80,57 @@
 
   /* ---------- demo ---------- */
 
+  /* One box. The arrow lives inside it, so the control reads as a single field rather
+     than a field plus a coloured call-to-action button. */
   .ask {
-    display: flex;
-    gap: 8px;
+    position: relative;
     margin-bottom: 12px;
   }
 
   #q {
-    flex: 1;
-    min-width: 0;
+    width: 100%;
     font: inherit;
     font-size: 16px;
-    padding: 13px 15px;
+    padding: 15px 58px 15px 16px;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--panel);
     color: var(--fg);
+    transition: border-color .12s ease, box-shadow .12s ease;
   }
 
   #q::placeholder { color: var(--light); }
 
   #q:focus {
     outline: none;
-    border-color: var(--amber);
-    box-shadow: 0 0 0 3px rgba(224,164,88,0.16);
+    border-color: var(--amber-dim);
+    box-shadow: 0 0 0 3px rgba(224,164,88,0.13);
   }
 
   #go {
-    font: inherit;
-    font-size: 16px;
-    font-weight: 600;
-    padding: 13px 22px;
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border: 0;
-    border-radius: 8px;
-    background: var(--amber);
-    color: #17130c;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--light);
     cursor: pointer;
+    transition: color .12s ease, background-color .12s ease;
   }
 
-  #go:hover:not(:disabled) { background: #eab06b; }
-  #go:disabled { opacity: 0.5; cursor: default; }
+  #go:hover:not(:disabled) { color: var(--amber); background: rgba(224,164,88,0.1); }
+  #go:disabled { opacity: 0.4; cursor: default; }
   #go:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  #go svg { width: 19px; height: 19px; display: block; }
 
   .examples {
     font-size: 14px;
@@ -294,12 +304,13 @@
 <body>
 <main>
 
-  <h1>A <span class="num">552,480-parameter</span> language model stuffed inside a PDF</h1>
+  <h1>A <b class="num">552,480-parameter</b> language model stuffed inside a PDF</h1>
 
   <p class="lede">
     This is one PDF file, <b>8,090 pages long</b>. The model’s weights are printed on the
     pages as text. The code that runs them is JavaScript inside the same PDF, so
-    <b>a language model runs with no server, no install and no network</b>.
+    <b>a language model runs with no server, no install and no network</b>. The whole thing
+    lives inside that one file and works with the wifi switched off.
   </p>
 
   <h2>Try it</h2>
@@ -307,7 +318,13 @@
   <div class="ask">
     <input id="q" type="text" value="little girl named lily" autocomplete="off" spellcheck="false"
            aria-label="Question to ask the document">
-    <button id="go" type="button">Ask</button>
+    <button id="go" type="button" aria-label="Ask">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="12" x2="19" y2="12"></line>
+        <polyline points="13 6 19 12 13 18"></polyline>
+      </svg>
+    </button>
   </div>
 
   <div class="examples">
@@ -345,11 +362,12 @@
 
   <ul class="limits">
     <li><span class="n">552,480</span><span class="d"><b>parameters.</b> Very small. GPT-2 has 124 million.</span></li>
-    <li><span class="n">250 words</span><span class="d"><b>of memory.</b> It sees one story at a time and nothing earlier.</span></li>
+    <li><span class="n">250 words</span><span class="d"><b>of context.</b> It sees one story at a time and nothing earlier. Fixing that needs training on far more data.</span></li>
     <li><span class="n">7.38%</span><span class="d"><b>of words are missing</b> from its vocabulary, so they come out as blank blocks.</span></li>
     <li><span class="n">no reasoning</span><span class="d">It cannot read a question. It only continues text it is given.</span></li>
     <li><span class="n">15.11</span><span class="d"><b>perplexity on text it never saw</b>, against 38.51 for counting word pairs. Good for its size, far from a real model.</span></li>
     <li><span class="n">no plugs</span><span class="d">Every word of the weights is printed on the pages. Delete them and it stops working.</span></li>
+    <li><span class="n">offline</span><span class="d">It runs inside the PDF. No server, no API key, no network, nothing to install.</span></li>
     <li><span class="n">Acrobat only</span><span class="d">Chrome and Firefox do not run JavaScript inside PDFs. This page works anywhere, the PDF needs a real reader.</span></li>
   </ul>
 
