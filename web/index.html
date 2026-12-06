@@ -3,583 +3,354 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>paperweight — a 552,480-parameter LM stuffed into a PDF, with offline RAG</title>
-<meta name="description" content="A language model trained on the text of a PDF and printed inside it as weights. Retrieval runs over those same pages, so every answer cites a passage you can turn to. No server, no network, no install.">
+<title>A 552,480-parameter language model stuffed inside a PDF</title>
+<meta name="description" content="The weights are printed on the pages. JavaScript in the same file runs them. Retrieval keeps every answer inside the document, and it refuses when the document does not cover it.">
 <style>
-  /* Engineered, not marketed. This is a report from a running instrument: mono type
-     throughout, labelled stages, measured numbers, boxed regions with corner tags.
-     Rules are hairline; the only colour is a signal green used for anything PROVEN and
-     a single amber for anything UNVERIFIED. Nothing decorative. */
   :root {
-    --bg:      #0f1113;
-    --panel:   #15181b;
-    --panel2:  #1a1e22;
-    --line:    #262b30;
-    --line2:   #333a41;
-    --fg:      #d5dade;
-    --fg2:     #8b959e;
-    --fg3:     #5f6a73;
-    --proven:  #4fb477;
-    --warn:    #c9954a;
-    --accent:  #7aa2d6;
-    --mono:    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --fg: #16181a;
+    --mid: #5c6167;
+    --light: #8b9096;
+    --line: #e3e5e8;
+    --bg: #ffffff;
+    --blue: #1b4dd8;
+    --red: #b3261e;
+    --redbg: #fdf3f2;
+    --green: #17683a;
   }
 
   * { box-sizing: border-box; }
 
-  html, body { margin: 0; }
-
   body {
+    margin: 0;
     background: var(--bg);
     color: var(--fg);
-    font: 400 13px/1.65 var(--mono);
+    font: 400 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
-  .shell {
-    max-width: 1080px;
+  main {
+    max-width: 680px;
     margin: 0 auto;
-    padding: 40px 24px 80px;
+    padding: 72px 24px 96px;
   }
-
-  /* ---------- header block ---------- */
-
-  .spectitle {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 16px;
-    flex-wrap: wrap;
-    border-bottom: 1px solid var(--line2);
-    padding-bottom: 8px;
-    font-size: 11px;
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: var(--fg3);
-  }
-
-  .spectitle b { color: var(--fg2); font-weight: 500; }
 
   h1 {
-    font: 500 40px/1.12 var(--mono);
-    letter-spacing: -.02em;
-    margin: 24px 0 0;
-    color: #eef2f5;
+    font-size: 38px;
+    line-height: 1.18;
+    letter-spacing: -0.022em;
+    font-weight: 600;
+    margin: 0 0 20px;
   }
 
-  /* The two words the whole project is: a model and a container. */
-  h1 .lm { color: var(--accent); }
-  h1 .in {
-    display: inline-block;
-    border: 1px solid var(--line2);
-    padding: 0 10px;
-    margin: 0 2px;
-    border-radius: 3px;
-    color: var(--fg2);
-  }
-  h1 .pdf { color: #eef2f5; border-bottom: 2px solid var(--accent); }
+  .num { color: var(--blue); }
 
-  .sub {
-    margin: 16px 0 0;
-    max-width: 74ch;
-    color: var(--fg2);
-    font-size: 13px;
-    line-height: 1.7;
+  p { margin: 0 0 18px; }
+
+  .lede {
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--mid);
+    margin-bottom: 40px;
   }
 
-  .sub code {
-    color: var(--fg);
-    background: var(--panel2);
-    border: 1px solid var(--line);
-    border-radius: 2px;
-    padding: 0 4px;
-  }
+  .lede b { color: var(--fg); font-weight: 600; }
 
-  /* ---------- claim strip ---------- */
-
-  .claims {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1px;
-    background: var(--line);
-    border: 1px solid var(--line);
-    margin: 24px 0 0;
-  }
-
-  .claim {
-    background: var(--panel);
-    padding: 12px 14px;
-  }
-
-  .claim .k {
-    font-size: 10px;
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: var(--fg3);
-    display: block;
-    margin-bottom: 4px;
-  }
-
-  .claim .v {
+  h2 {
     font-size: 15px;
-    color: var(--fg);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .claim .v small { color: var(--fg3); font-size: 11px; }
-
-  /* ---------- boxes with corner tags ---------- */
-
-  .box {
-    border: 1px solid var(--line);
-    background: var(--panel);
-    margin-top: 24px;
-    position: relative;
-  }
-
-  .box > .tag {
-    position: absolute;
-    top: -8px;
-    left: 12px;
-    background: var(--bg);
-    padding: 0 6px;
-    font-size: 10px;
-    letter-spacing: .1em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
-    color: var(--fg3);
+    color: var(--light);
+    margin: 56px 0 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
   }
 
-  .box > .tag b { color: var(--fg2); font-weight: 500; }
+  a { color: var(--blue); }
 
-  .box-body { padding: 20px; }
-
-  /* ---------- pipeline stage labels ---------- */
-
-  .stage {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    font-size: 10px;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--fg3);
-    margin: 0 0 10px;
-  }
-
-  .stage .n {
-    color: var(--proven);
-    border: 1px solid var(--line2);
-    border-radius: 2px;
+  code {
+    font: 0.92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #f4f5f7;
     padding: 1px 5px;
-    letter-spacing: 0;
+    border-radius: 3px;
   }
 
-  .stage .d { text-transform: none; letter-spacing: 0; color: var(--fg3); }
+  /* ---------- demo ---------- */
 
-  /* ---------- input row ---------- */
-
-  .queryrow { display: flex; gap: 8px; }
+  .ask {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
 
   #q {
     flex: 1;
     min-width: 0;
-    background: var(--bg);
-    border: 1px solid var(--line2);
-    border-radius: 3px;
+    font: inherit;
+    font-size: 16px;
+    padding: 13px 15px;
+    border: 1px solid #d3d7dc;
+    border-radius: 8px;
+    background: #fff;
     color: var(--fg);
-    font: 400 13px/1.5 var(--mono);
-    padding: 10px 12px;
   }
-
-  #q::placeholder { color: var(--fg3); }
 
   #q:focus {
     outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(122,162,214,.14);
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(27,77,216,0.12);
   }
 
-  .btn {
-    background: var(--panel2);
-    border: 1px solid var(--line2);
-    border-radius: 3px;
-    color: var(--fg);
-    font: 500 12px/1 var(--mono);
-    letter-spacing: .04em;
-    padding: 10px 16px;
+  #go {
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    padding: 13px 22px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--blue);
+    color: #fff;
     cursor: pointer;
-    transition: background-color .12s ease, border-color .12s ease, color .12s ease;
-    white-space: nowrap;
   }
 
-  .btn:hover:not(:disabled) { background: #22272c; border-color: #414a53; }
-  .btn:disabled { color: var(--fg3); cursor: not-allowed; }
-  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  .btn.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #0b1017;
-    font-weight: 600;
-  }
-
-  .btn.primary:hover:not(:disabled) { background: #8fb4e2; border-color: #8fb4e2; }
+  #go:hover:not(:disabled) { background: #1740b8; }
+  #go:disabled { opacity: 0.55; cursor: default; }
+  #go:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
   .examples {
+    font-size: 14px;
+    color: var(--light);
+    margin-bottom: 24px;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 10px;
     align-items: center;
-    font-size: 11px;
-    color: var(--fg3);
   }
 
   .examples button {
-    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    padding: 6px 11px;
     border: 1px solid var(--line);
-    border-radius: 2px;
-    color: var(--fg2);
-    font: 400 11px/1 var(--mono);
-    padding: 5px 9px;
+    border-radius: 99px;
+    background: #fff;
+    color: var(--mid);
     cursor: pointer;
-    transition: color .12s ease, border-color .12s ease;
   }
 
-  .examples button:hover { color: var(--accent); border-color: #3b4a5c; }
-  .examples button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .examples button:hover { border-color: #b9bec5; color: var(--fg); }
+  .examples button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-  /* ---------- trace log ---------- */
+  /* ---------- result ---------- */
 
-  .trace {
-    margin-top: 16px;
-    border-top: 1px solid var(--line);
-    padding-top: 12px;
-    font-size: 11.5px;
-    line-height: 1.9;
-    color: var(--fg2);
+  .result { margin-top: 4px; }
+
+  .quote {
+    border-left: 3px solid var(--green);
+    background: #f6faf7;
+    padding: 16px 18px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 14px;
   }
 
-  .trace .row { display: flex; gap: 10px; }
-  .trace .row .lbl {
-    flex: none;
-    width: 104px;
-    color: var(--fg3);
+  .quote .from {
+    font-size: 12px;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    letter-spacing: .08em;
-    font-size: 10px;
-    padding-top: 2px;
-  }
-  .trace .row .val { flex: 1; min-width: 0; word-break: break-word; }
-  .trace .ok { color: var(--proven); }
-  .trace .no { color: var(--warn); }
-  .trace .dim { color: var(--fg3); }
-
-  /* ---------- retrieval hit ---------- */
-
-  .hit {
-    margin-top: 14px;
-    border-left: 2px solid var(--proven);
-    background: var(--panel2);
-    padding: 12px 14px;
-  }
-
-  .hit-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    font-size: 10px;
-    letter-spacing: .07em;
-    text-transform: uppercase;
-    color: var(--fg3);
+    color: var(--green);
+    font-weight: 600;
     margin-bottom: 8px;
   }
 
-  .hit-head .proven { color: var(--proven); }
+  .quote .from span { color: var(--mid); font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .quote .text { font-size: 17px; line-height: 1.6; }
 
-  .hit-text {
-    font-size: 12.5px;
-    line-height: 1.7;
-    color: #c2cad1;
-  }
-
-  /* ---------- generated text with caret ---------- */
-
-  .output {
-    margin-top: 14px;
-    background: var(--bg);
-    border: 1px solid var(--line);
+  .cont {
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--mid);
     padding: 14px 16px;
-    min-height: 84px;
-    font-size: 13.5px;
-    line-height: 1.75;
-    color: var(--fg);
-    white-space: pre-wrap;
-    word-break: break-word;
+    border: 1px solid var(--line);
+    border-radius: 8px;
   }
 
-  .output .ph { color: var(--fg3); }
-  .output .seed { color: var(--fg3); }
-  .output .gen { color: #e8eef3; }
+  .cont .lab {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--light);
+    margin-bottom: 6px;
+  }
+
+  .cont .words { color: var(--fg); }
 
   .caret {
     display: inline-block;
-    width: 7px;
-    height: 1.05em;
-    margin-left: 1px;
-    vertical-align: -0.16em;
-    background: var(--accent);
+    width: 2px;
+    height: 1em;
+    vertical-align: -0.13em;
+    background: var(--blue);
     animation: blink 1s steps(2, start) infinite;
   }
 
   @keyframes blink { to { visibility: hidden; } }
 
-  /* ---------- verify row ---------- */
+  /* The refusal is the point of the page, so it gets the strongest treatment on it. */
+  .refused {
+    border: 2px solid var(--red);
+    background: var(--redbg);
+    border-radius: 10px;
+    padding: 20px 22px;
+  }
 
-  .verify {
+  .refused .stamp {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--red);
+    padding: 4px 9px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+  }
+
+  .refused .why { font-size: 16px; color: #5a1a16; margin: 0 0 8px; }
+  .refused .why b { color: var(--red); }
+  .refused .sub { font-size: 14px; color: #8a5a56; margin: 0; }
+
+  .meta {
+    font-size: 13px;
+    color: var(--light);
     margin-top: 14px;
-    border: 1px solid var(--line2);
-    background: var(--panel2);
-    padding: 12px 14px;
-    font-size: 11.5px;
-    line-height: 1.8;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
   }
 
-  .verify .head {
-    font-size: 10px;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--fg3);
-    margin-bottom: 6px;
+  .meta b { color: var(--mid); font-weight: 500; }
+
+  /* ---------- constraint list ---------- */
+
+  .limits { margin: 0; padding: 0; list-style: none; }
+
+  .limits li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
   }
 
-  .verify .line { display: flex; gap: 8px; }
-  .verify .line .tick { flex: none; width: 12px; }
-  .verify .pass .tick { color: var(--proven); }
-  .verify .fail .tick { color: var(--warn); }
+  .limits li:last-child { border-bottom: 0; }
 
-  .verify .why { color: var(--fg3); }
-
-  /* ---------- mechanism prose ---------- */
-
-  .mech {
-    margin-top: 32px;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1px;
-    background: var(--line);
-    border: 1px solid var(--line);
+  .limits .n {
+    flex: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--blue);
+    min-width: 62px;
   }
 
-  .mech > div { background: var(--panel); padding: 18px 20px; min-width: 0; }
+  .limits .d { font-size: 16px; color: var(--mid); }
+  .limits .d b { color: var(--fg); font-weight: 600; }
 
-  .mech h2 {
-    font: 500 12px/1.4 var(--mono);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--fg2);
-    margin: 0 0 8px;
-  }
-
-  .mech p { margin: 0; font-size: 12px; line-height: 1.75; color: var(--fg2); }
-  .mech p + p { margin-top: 8px; }
-  .mech b { color: var(--fg); font-weight: 500; }
-
-  .specimen {
-    margin-top: 10px;
-    padding: 10px 12px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-left: 2px solid var(--accent);
-    font-size: 10.5px;
-    line-height: 1.7;
-    color: var(--fg3);
-    /* min-width:0 on the parent lets this shrink; nowrap + ellipsis then clips the base64
-       instead of forcing the whole grid wider than the viewport, which is what put a
-       horizontal scrollbar on the page at mobile widths. */
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    user-select: all;
-    max-width: 100%;
-  }
-
-  /* ---------- footer ---------- */
-
-  .foot {
-    margin-top: 32px;
-    border-top: 1px solid var(--line2);
-    padding-top: 12px;
+  footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--light);
     display: flex;
     flex-wrap: wrap;
     gap: 6px 20px;
-    font-size: 11px;
-    color: var(--fg3);
-  }
-
-  .foot a { color: var(--fg2); text-decoration: none; border-bottom: 1px solid var(--line2); }
-  .foot a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-  .foot a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  @media (max-width: 860px) {
-    .claims { grid-template-columns: repeat(2, 1fr); }
-    .mech { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 560px) {
-    .shell { padding: 24px 16px 56px; }
-    h1 { font-size: 24px; }
-    h1 .in { padding: 0 6px; }
-    .queryrow { flex-direction: column; }
-    /* 40px minimum for anything tappable: 5px + 15px + 15px + 2px border. */
-    .btn { padding: 15px 16px; }
-    .trace .row { flex-direction: column; gap: 0; }
-    .trace .row .lbl { width: auto; }
-    .examples button { padding: 15px 10px; }
-    .claims { grid-template-columns: 1fr 1fr; }
+    main { padding: 40px 20px 64px; }
+    h1 { font-size: 28px; }
+    .lede { font-size: 17px; }
+    .ask { flex-direction: column; }
+    #go { padding: 14px 22px; }
+    .examples button { padding: 9px 11px; }
+    .limits li { flex-direction: column; gap: 2px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .caret { animation: none; }
-    * { transition-duration: .01ms !important; }
   }
 </style>
 </head>
 <body>
-<div class="shell">
+<main>
 
-  <div class="spectitle">
-    <span><b>paperweight</b> · offline inference · rev. 552480</span>
-    <span id="sig">loading…</span>
-  </div>
+  <h1>A <span class="num">552,480-parameter</span> language model stuffed inside a PDF</h1>
 
-  <h1>
-    A <span class="lm">language model</span> <span class="in">stuffed inside</span> a <span class="pdf">PDF</span>
-  </h1>
-
-  <p class="sub">
-    Weights quantised to int8 and printed as base64 across the pages of one document.
-    The transformer trained on that document’s text is <code>552,480</code> parameters.
-    Retrieval runs over the same printed passages, so an answer is a quotation with a
-    page number attached, never text the model made up. Everything below executes in
-    this page; no request leaves it.
+  <p class="lede">
+    This is one file, <b>8,090 pages long</b>. The model’s weights are printed on the
+    pages as text. The code that runs them is JavaScript in the same file. Your browser or
+    Acrobat executes it, so <b>a language model runs with no server, no install and no network</b>.
   </p>
 
-  <div class="claims">
-    <div class="claim"><span class="k">parameters</span><span class="v" id="c-params">—</span></div>
-    <div class="claim"><span class="k">weeks of GPU</span><span class="v">0 <small>cpu only</small></span></div>
-    <div class="claim"><span class="k">printed passages</span><span class="v" id="c-pass">—</span></div>
-    <div class="claim"><span class="k">network requests</span><span class="v" id="c-net">0</span></div>
-  </div>
+  <h2>Try it</h2>
 
-  <!-- ============ ASK ============ -->
-  <div class="box">
-  <span class="tag"><b>01</b> · grounded query</span>
-  <div class="box-body">
-
-  <div class="stage"><span class="n">1</span> retrieve
-    <span class="d">— BM25 over printed passages</span></div>
-
-  <div class="queryrow">
-    <input id="q" type="text" placeholder="ask something the document actually says"
-           value="what did the little girl find" autocomplete="off" spellcheck="false"
-           aria-label="Question to retrieve against the document">
-    <button id="ask" class="btn primary" type="button">Ask</button>
+  <div class="ask">
+    <input id="q" type="text" value="little girl named lily" autocomplete="off" spellcheck="false"
+           aria-label="Question to ask the document">
+    <button id="go" type="button">Ask</button>
   </div>
 
   <div class="examples">
-    <span>try</span>
+    <span>or try</span>
     <button type="button" data-q="the raven and the magpie">a fable</button>
-    <button type="button" data-q="little girl named lily">a character</button>
     <button type="button" data-q="the dog wanted to play">the dog</button>
-    <button type="button" data-q="who won the 2018 world cup">off-topic (should refuse)</button>
+    <button type="button" data-q="who won the 2018 world cup">something not in the document (it refuses)</button>
   </div>
 
-  <!-- trace -->
-  <div class="trace" id="trace" hidden>
-    <div class="row"><span class="lbl">stage 1</span><span class="val" id="t-ret"></span></div>
-    <div class="row"><span class="lbl">stage 2</span><span class="val" id="t-gate"></span></div>
-    <div class="row"><span class="lbl">stage 3</span><span class="val" id="t-gen"></span></div>
-    <div class="row"><span class="lbl">stage 4</span><span class="val" id="t-ver"></span></div>
-  </div>
+  <div class="result" id="result"></div>
 
-  <!-- The answer IS the quotation. This is the only thing on the page that cannot be a
-       hallucination, because it is copied out of the document and the page is named. -->
-  <div class="hit" id="hit" hidden>
-    <div class="hit-head">
-      <span>answer · quoted from</span>
-      <span class="proven" id="h-src">—</span>
-      <span id="h-score"></span>
-      <span id="h-cand"></span>
-    </div>
-    <div class="hit-text" id="h-text"></div>
-  </div>
+  <h2>It cannot make things up</h2>
 
-  <div class="stage" id="gen-stage" style="margin-top:16px" hidden>
-    <span class="n">2</span> continue
-    <span class="d">— the model, conditioned on that passage</span>
-  </div>
+  <p>
+    The answer is never written by the model. A search algorithm called BM25 scores all
+    420 passages printed in the document, and the best one is <b>quoted word for word</b>,
+    with its story, its paragraph and the page number it starts on. You can turn to that
+    page and read the sentence yourself.
+  </p>
 
-  <div class="output" id="out"><span class="ph">retrieval runs first; the model never writes the answer from memory</span></div>
+  <p>
+    If nothing in the document scores high enough, or the best match does not contain at
+    least two of the words you actually asked about, it refuses. It does not guess. That
+    rule is not decoration: it is the reason a 552,480-parameter model is safe to ask
+    anything, because the worst case is a refusal rather than a confident invention.
+  </p>
 
-  <div class="verify" id="verify" hidden>
-    <div class="head">continuation check</div>
-    <div id="v-lines"></div>
-  </div>
+  <p>
+    The model still does something. Once a passage is retrieved, it continues that passage
+    as prose. That continuation is shown underneath and labelled, because it is the part
+    you should trust least.
+  </p>
 
-  </div>
-  </div>
+  <h2>What it is not</h2>
 
-  <!-- ============ MECHANISM ============ -->
-  <div class="mech">
-    <div>
-      <h2>why it cannot make things up</h2>
-      <p>
-        The answer is never generated, so it cannot hallucinate: <b>BM25</b> scores every
-        printed passage and the highest one is quoted verbatim, with its story, paragraph and
-        PDF page named. If no passage clears the score floor and contains at least two
-        distinctive query terms, the page refuses rather than guessing.
-      </p>
-      <p>
-        What the model contributes is the sentence underneath: it continues the retrieved
-        passage. That is why the continuation is labelled separately and is the part you
-        should trust least.
-      </p>
-    </div>
-    <div>
-      <h2>the weights are the pages</h2>
-      <p>
-        Below the introduction the PDF prints <b>8,000 stories</b> and <b>86 pages</b> of int8
-        weight data as base64 text. Deleting those pages breaks inference. There is no
-        external binary, no fetch, no filesystem access.
-      </p>
-      <div class="specimen" id="specimen">UFBXMQJ0FyYAAwAGAGAAAAEEAAAABQA8cGFkPgUA</div>
-    </div>
-    <div>
-      <h2>trained on this document</h2>
-      <p>
-        The corpus is the text printed inside the file, so a continuation can be checked by
-        eye against the page it came from. Held-out perplexity <b>15.11</b> against a bigram
-        baseline of <b>38.51</b> on 2.1M unseen tokens.
-      </p>
-    </div>
-    <div>
-      <h2>measured limits</h2>
-      <p>
-        <b>7.38%</b> of held-out tokens fall outside the 2,004-word vocabulary and render as
-        blocks. It writes short children’s prose and cannot reason. Context is 256 tokens.
-        Those are the numbers, not a disclaimer.
-      </p>
-    </div>
-  </div>
+  <ul class="limits">
+    <li><span class="n">552,480</span><span class="d"><b>parameters.</b> That is small. A GPT-2 has 124 million.</span></li>
+    <li><span class="n">256</span><span class="d"><b>tokens of context</b> — roughly 250 words, about one story.</span></li>
+    <li><span class="n">7.38%</span><span class="d"><b>of held-out words are outside its vocabulary</b> and render as blank blocks.</span></li>
+    <li><span class="n">no reasoning</span><span class="d">It does not read your question. It continues a passage it was handed.</span></li>
+    <li><span class="n">15.11</span><span class="d"><b>held-out perplexity</b> against a bigram baseline of 38.51. Better than counting word pairs, far from a real model.</span></li>
+    <li><span class="n">Acrobat only</span><span class="d">Chrome and Firefox do not run JavaScript inside PDFs. This page works everywhere; the PDF needs a real reader.</span></li>
+  </ul>
 
-  <div class="foot">
-    <a href="https://github.com/28errors/paperweight">github.com/28errors/paperweight</a>
-    <a href="paperweight.pdf">paperweight.pdf</a>
-    <span id="f-build">—</span>
-  </div>
+  <footer>
+    <a href="https://github.com/28errors/paperweight">Source</a>
+    <a href="paperweight.pdf">The PDF</a>
+    <span id="build"></span>
+  </footer>
 
-</div>
+</main>
 
 <script src="weights.js"></script>
 <script src="tokenizer.js"></script>
@@ -592,31 +363,15 @@
   'use strict';
 
   var engine = null, ret = null, rag = null, busy = false;
-  /* Grounded answers condition on a retrieved passage, so they want a lower temperature
-     than free continuation (0.9). Measured with eval/tune_grounded.js across six questions:
-     T=0.5 gave the highest content-term overlap with the cited passage, 17.1% against 12.8%
-     at 0.9, and produced no verbatim echo at any setting. */
-  var GROUNDED_TEMP = 0.5;
   var PAGE_MAP = {};
 
-  var qEl     = document.getElementById('q');
-  var askBtn  = document.getElementById('ask');
-  var trace   = document.getElementById('trace');
-  var tRet    = document.getElementById('t-ret');
-  var tGate   = document.getElementById('t-gate');
-  var tGen    = document.getElementById('t-gen');
-  var tVer    = document.getElementById('t-ver');
-  var hit     = document.getElementById('hit');
-  var genStage= document.getElementById('gen-stage');
-  var hSrc    = document.getElementById('h-src');
-  var hScore  = document.getElementById('h-score');
-  var hCand   = document.getElementById('h-cand');
-  var hText   = document.getElementById('h-text');
-  var outEl   = document.getElementById('out');
-  var verify  = document.getElementById('verify');
-  var vLines  = document.getElementById('v-lines');
+  /* Grounded answers want a lower temperature than free continuation. Measured in
+     eval/tune_grounded.js: 0.5 gives the highest overlap with the cited passage. */
+  var TEMP = 0.5, TOPK = 8, NTOK = 42;
 
-  var TEMP = 0.9, TOPK = 8, NTOK = 42;
+  var qEl = document.getElementById('q');
+  var goBtn = document.getElementById('go');
+  var result = document.getElementById('result');
 
   function esc(s) {
     return String(s).replace(/[&<>]/g, function (c) {
@@ -628,97 +383,29 @@
     try {
       engine = PPW.buildEngine(PPW_B64);
       ret = PPW_RET.build(PPW_IDX);
-      rag = PPW_RAG.build(engine, ret, { maxNew: NTOK, temperature: GROUNDED_TEMP, topK: 8 });
-
-      var m = PPW_META || {};
-      var cfg = m.cfg || {};
-      document.getElementById('c-params').textContent =
-        (m.n_params || 552480).toLocaleString('en-US');
-      document.getElementById('c-pass').textContent = ret.size;
-      document.getElementById('sig').textContent =
-        'engine ready · ' + cfg.n_layer + 'L · d' + cfg.d_model +
-        ' · ctx ' + cfg.ctx + ' · vocab ' + m.vocab_size;
-
-      // Real first bytes of the shipped weight blob, so the specimen is a quotation.
-      if (typeof PPW_B64 === 'string') {
-        document.getElementById('specimen').textContent = PPW_B64.slice(0, 320);
+      rag = PPW_RAG.build(engine, ret, { maxNew: NTOK, temperature: TEMP, topK: TOPK });
+      if (PPW_META && PPW_META.blob_bytes) {
+        document.getElementById('build').textContent =
+          PPW_META.n_params.toLocaleString('en-US') + ' parameters · int8 · ' +
+          Math.round(PPW_META.blob_bytes / 1024) + ' KiB of weights';
       }
-      if (m.blob_bytes) {
-        document.getElementById('f-build').textContent =
-          m.step + ' steps · int8 · ' + Math.round(m.blob_bytes / 1024) +
-          ' KiB of weights · val loss ' + (m.val_loss ? m.val_loss.toFixed(3) : '—');
-      }
-      loadPageMap();
+      loadPages();
     } catch (e) {
-      document.getElementById('sig').textContent = 'init failed: ' + e.message;
-      askBtn.disabled = true;
+      result.innerHTML = '<div class="refused"><span class="stamp">failed</span>' +
+        '<p class="why">' + esc(e.message) + '</p></div>';
+      goBtn.disabled = true;
     }
   }
 
-  /* build_info.json carries story -> pdf page. Fetched once so a citation can name a page
-     the reader can turn to. If it is missing the demo still works; the page number is
-     simply omitted rather than invented. */
-  function loadPageMap() {
-    try {
-      var xhr = new XMLHttpRequest();
-      xhr.open('GET', 'page_map.json', true);
-      xhr.onload = function () {
-        if (xhr.status === 200) {
-          try { PAGE_MAP = JSON.parse(xhr.responseText) || {}; } catch (e) { PAGE_MAP = {}; }
-        }
-      };
-      xhr.onerror = function () { PAGE_MAP = {}; };
-      xhr.send();
-    } catch (e) { PAGE_MAP = {}; }
-  }
-
-  function tokensOf(s) {
-    return (s || '').toLowerCase().match(/[a-z0-9]+/g) || [];
-  }
-
-  /* The check the page exists to make: is the generated text actually traceable to the
-     retrieved passage, rather than fluent filler that happens to sit under a citation?
-     Compares content words only, because function words prove nothing. */
-  function verifyAgainst(passage, answer) {
-    var STOP = {};
-    ('the a an and or but if then so of to in on at for with was were is are be been being ' +
-     'he she it they them his her their him you i we me my our your this that these those ' +
-     'as not no do does did had has have will would can could there here when what who why ' +
-     'how all one two very just said').split(' ').forEach(function (w) { STOP[w] = 1; });
-
-    var pw = {};
-    tokensOf(passage).forEach(function (w) { if (!STOP[w]) pw[w] = 1; });
-
-    var aw = tokensOf(answer).filter(function (w) { return !STOP[w]; });
-    var seen = {}, overlap = 0;
-    aw.forEach(function (w) { if (pw[w] && !seen[w]) { seen[w] = 1; overlap++; } });
-
-    var uniq = Object.keys(pw).length;
-    return {
-      overlap: overlap,
-      answerTerms: aw.length,
-      passageTerms: uniq,
-      ok: overlap >= 2
+  /* Story -> PDF page, written by the PDF build. Without it a citation cannot name a page
+     you can turn to, which is the whole point, so it is fetched once and used if present. */
+  function loadPages() {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'page_map.json', true);
+    x.onload = function () {
+      if (x.status === 200) { try { PAGE_MAP = JSON.parse(x.responseText); } catch (e) {} }
     };
-  }
-
-  function renderVerified(passage, answer) {
-    var v = verifyAgainst(passage, answer);
-    vLines.innerHTML = '';
-
-    function line(pass, claim, why) {
-      var d = document.createElement('div');
-      d.className = 'line ' + (pass ? 'pass' : 'fail');
-      d.innerHTML = '<span class="tick">' + (pass ? '✓' : '·') + '</span>' +
-        '<span>' + esc(claim) + ' <span class="why">' + esc(why) + '</span></span>';
-      vLines.appendChild(d);
-    }
-
-    line(true, 'passage retrieved from printed text', '— BM25, score above floor');
-    line(v.ok, 'answer shares ' + v.overlap + ' content terms with that passage',
-         v.ok ? '— traceable' : '— weak overlap, treat as filler');
-
-    verify.hidden = false;
+    x.send();
   }
 
   function ask() {
@@ -727,121 +414,89 @@
     if (!question) { qEl.focus(); return; }
 
     busy = true;
-    askBtn.disabled = true;
-    trace.hidden = false;
-    hit.hidden = true;
-    verify.hidden = true;
-    tRet.textContent = '…'; tGate.textContent = '…'; tGen.textContent = '…'; tVer.textContent = '…';
-    outEl.innerHTML = '<span class="ph">running…</span>';
+    goBtn.disabled = true;
 
     setTimeout(function () {
       var t0 = now(), res;
       try {
         res = rag.ask(question);
       } catch (e) {
-        outEl.innerHTML = '<span class="ph">failed: ' + esc(e.message) + '</span>';
-        busy = false; askBtn.disabled = false;
+        result.innerHTML = '<div class="refused"><span class="stamp">failed</span>' +
+          '<p class="why">' + esc(e.message) + '</p></div>';
+        busy = false; goBtn.disabled = false;
         return;
       }
       var ms = Math.round(now() - t0);
 
-      // stage 1
-      tRet.innerHTML = res.candidates
-        ? '<span class="ok">' + res.candidates + '</span> candidate passage' +
-          (res.candidates === 1 ? '' : 's') + ' scored'
-        : '<span class="no">0</span> passages above the score floor';
-
-      // stage 2
-      if (res.answered) {
-        tGate.innerHTML = '<span class="ok">passed</span> score and distinctive-term gates ' +
-          '<span class="dim">— may generate</span>';
-      } else {
-        tGate.innerHTML = '<span class="no">refused</span> <span class="dim">' +
-          esc(res.reason || 'no grounded match') + '</span>';
-      }
-
+      /* Refusal gets the loudest treatment on the page, because it is the feature. */
       if (!res.answered) {
-        tGen.innerHTML = '<span class="dim">skipped, nothing to condition on</span>';
-        tVer.innerHTML = '<span class="dim">no citation issued</span>';
-        outEl.innerHTML = '<span class="ph">' + esc(res.reason || 'No passage in the document covers this.') +
-          '</span>';
-        genStage.hidden = true;
-        busy = false; askBtn.disabled = false;
+        var reason = (res.reason || '').replace(/^the document/i, 'The document');
+        result.innerHTML =
+          '<div class="refused">' +
+            '<span class="stamp">Refused</span>' +
+            '<p class="why"><b>Not in this document.</b> ' + esc(reason) + '.</p>' +
+            '<p class="sub">The model did not answer and no citation was issued. ' +
+              'There is nothing here for it to invent from.</p>' +
+          '</div>';
+        busy = false; goBtn.disabled = false;
         return;
       }
 
       var c = res.citation;
-      /* The citation names the story, the paragraph, and the PDF page it starts on. The page
-         number is the part that makes this checkable: a reader can turn to p.125 and read the
-         sentence. It comes from page_map.json, generated by the PDF build; if that file is
-         missing the page is omitted rather than guessed. */
-      hSrc.textContent = c.book + ' ¶' + c.para +
-        (PAGE_MAP[c.book] ? ' · p.' + PAGE_MAP[c.book] : '');
-      hScore.textContent = 'bm25 ' + c.score;
-      hCand.textContent = res.candidates + ' matched';
-      hText.textContent = c.text;
-      hit.hidden = false;
-      genStage.hidden = false;
+      var page = PAGE_MAP[c.book] ? 'page ' + PAGE_MAP[c.book] : 'unpaged';
+      result.innerHTML =
+        '<div class="quote">' +
+          '<div class="from">Quoted from the document ' +
+            '<span>' + esc(c.book) + ' · paragraph ' + c.para + ' · ' + esc(page) + '</span>' +
+          '</div>' +
+          '<div class="text">' + esc(c.text) + '</div>' +
+        '</div>' +
+        '<div class="cont"><span class="lab">The model continues it</span>' +
+          '<span class="words" id="cw"></span><span class="caret" id="caret"></span>' +
+        '</div>' +
+        '<div class="meta">' +
+          '<span><b>' + res.tokens + '</b> tokens</span>' +
+          '<span><b>' + ms + '</b> ms</span>' +
+          '<span><b>' + res.candidates + '</b> passages matched</span>' +
+          '<span>bm25 <b>' + c.score + '</b></span>' +
+        '</div>';
 
-      tGen.innerHTML = '<span class="dim">conditioning on the passage above, generating…</span>';
-      outEl.innerHTML = '';
-      var seed = document.createElement('span');
-      seed.className = 'seed';
-      seed.textContent = '…';
-      outEl.appendChild(seed);
+      typeOut(res.answer);
 
-      var words = (res.answer || '').split(' ');
-      var body = document.createElement('span');
-      body.className = 'gen';
-      var caret = document.createElement('span');
-      caret.className = 'caret';
-      outEl.appendChild(body);
-      outEl.appendChild(caret);
+      busy = false; goBtn.disabled = false;
+    }, 20);
+  }
 
-      /* Reveal the continuation in a handful of steps rather than one tick per word.
-         Chrome throttles timers in background tabs to about 1/s, so a per-word interval
-         leaves the UI stuck mid-sentence with the button disabled. Fewer, larger steps plus
-         a hard deadline below make the reveal opportunistic: it looks like typing when the
-         tab is focused, and it always finishes either way. */
-      var done = false;
-      function finish() {
-        if (done) return;
-        done = true;
-        clearInterval(timer);
-        clearTimeout(deadline);
-        body.textContent = words.join(' ');
-        caret.remove();
-        tGen.innerHTML = '<span class="ok">' + res.tokens + '</span> tokens in ' +
-          '<span class="ok">' + ms + '</span> ms ' +
-          '<span class="dim">· ' + Math.round(res.tokens / Math.max(ms / 1000, 0.001)) +
-          ' tok/s</span>';
-        var v = verifyAgainst(c.text, res.answer);
-        tVer.innerHTML = v.ok
-          ? '<span class="ok">' + v.overlap + '</span> content terms shared with the passage ' +
-            '<span class="dim">· traceable</span>'
-          : '<span class="no">' + v.overlap + '</span> content terms shared ' +
-            '<span class="dim">· weak, treat as filler</span>';
-        renderVerified(c.text, res.answer);
-        busy = false; askBtn.disabled = false;
-      }
+  /* Reveal in a few steps, then force completion on a deadline. Chrome throttles timers in
+     background tabs, and a stuck half-sentence with the button disabled looks like a bug. */
+  function typeOut(text) {
+    var el = document.getElementById('cw');
+    var words = (text || '').split(' ');
+    var i = 0, step = Math.max(1, Math.ceil(words.length / 8)), done = false;
 
-      var step = Math.max(1, Math.ceil(words.length / 8));
-      var i = 0;
-      var timer = setInterval(function () {
-        if (i >= words.length) { finish(); return; }
-        body.textContent = words.slice(0, i + step).join(' ');
-        i += step;
-      }, 70);
-      /* Whatever the timer does, the result lands. */
-      var deadline = setTimeout(finish, 1800);
-    }, 16);
+    function finish() {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      clearTimeout(deadline);
+      el.textContent = words.join(' ');
+      var c = document.getElementById('caret');
+      if (c) c.remove();
+    }
+
+    var timer = setInterval(function () {
+      if (i >= words.length) { finish(); return; }
+      el.textContent = words.slice(0, i + step).join(' ');
+      i += step;
+    }, 70);
+    var deadline = setTimeout(finish, 1600);
   }
 
   function now() {
     return (window.performance && performance.now) ? performance.now() : Date.now();
   }
 
-  askBtn.addEventListener('click', ask);
+  goBtn.addEventListener('click', ask);
   qEl.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); ask(); }
   });
