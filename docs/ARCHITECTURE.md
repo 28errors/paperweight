@@ -1,56 +1,40 @@
-# Paperweight — architecture
+# Paperweight: architecture
 
-**One line.** A 110,784-parameter character-level transformer whose quantised weights are printed
-into a PDF as text and whose entire inference engine (tokeniser, attention, softmax, sampling) is
-written in the PDF's own embedded JavaScript, so that typing into a text field makes the document
-autocomplete itself. No network, no host process, no external reader.
+**One line.** A 552,480-parameter word-level transformer whose quantised weights are printed into a
+PDF as base64 text and whose entire inference engine (tokeniser, attention, softmax, sampling, BM25
+retrieval) is written in the PDF's own embedded JavaScript, so that typing into a text field makes
+the document continue itself. No network, no host process, no external reader.
 
-This is not a wrapper around an API. The model *is* the file.
+This is not a wrapper around an API. The model is the file.
+
+Every figure below is reproduced by a command in `RESULTS.md`.
 
 ---
 
 ## 1. The physical pipeline
 
 ```
-   ┌─────────────────────── OFFLINE (Python, PyTorch, CPU) ────────────────────────┐
-   │                                                                              │
-   │  Gutenberg .txt ──► prepare.py ──► train.npy / val.npy  (uint16 ids, 41 vocab) │
-   │                         │                                                    │
-   │                         ▼                                                    │
-   │                    train.py ──► model.pt   (float32, 110,784 params)          │
-   │                         │                                                    │
-   │                         ▼                                                    │
-   │                    export.py ──► int8 blob + manifest ──► weights.js (b64)    │
-   │                         │                                                    │
-   │                         ▼                                                    │
-   │                    build_pdf.py ─────────────────────────► paperweight.pdf    │
-   └──────────────────────────────────────────────────────────────────────────────┘
-                                                                      │
-                                                                      ▼
-   ┌──────────────────── AT RUNTIME (inside the PDF viewer) ───────────────────────┐
-   │                                                                              │
-   │  text field "prompt"        keyup / button                                     │
-   │        │                        │                                              │
-   │        └──────────┬─────────────┘                                             │
-   │                   ▼                                                           │
-   │        ┌──────────────────────┐    weights from PPW_B64 (base64 → int8)        │
-   │        │  Acrobat JavaScript  │◄────────────────────────────────────────────┐  │
-   │        │  ─────────────────   │                                             │  │
-   │        │  decode(base64)      │                                             │  │
-   │        │  dequantise → f32    │                                             │  │
-   │        │  tokenise (char→id)  │──── argmax next-token ──┐                    │  │
-   │        │  forward pass        │      (greedy / temp)   │  loop up to N      │  │
-   │        │   · embed + pos      │                        │                    │  │
-   │        │   · 2 × [LN→attn→LN→FFN]  ◄────────────────────┘                    │  │
-   │        │   · softmax over vocab                                               │  │
-   │        │  decode(ids→chars)   │                                             │  │
-   │        └──────────┬───────────┘                                             │  │
-   │                   ▼                                                           │
-   │        field "output".value = completion      (no other side effect)          │
-   └──────────────────────────────────────────────────────────────────────────────┘
+   OFFLINE (Python, PyTorch, CPU)
+   TinyStories -> prepare_tinystories.py -> train.npy / val.npy (uint16 ids)
+                       |
+                       v
+                  train.py -> model.pt (float32, 552,480 params)
+                       |
+                       v
+                  export.py -> weights.js (int8 blob, 587,463 B, base64)
+                       |
+             build_index_tiny.py -> index.json (420 passages) + fulltext
+                       |
+                       v
+                  build_pdf.py -> paperweight.pdf (8,090 pages)
+                                       + page_map.json (story -> page)
+
+   ONLINE (the PDF opens)
+   Acrobat runs /AA/Open -> decodes base64 -> builds engine -> builds BM25 -> waits
 ```
 
-The only moving parts are a PDF file and the reader's JavaScript interpreter.
+The PDF contains, in order: the weight pages (86), the printed stories (8,000), and one script
+stream holding the kernel, the retrieval code and the index literal.
 
 ---
 
@@ -58,13 +42,13 @@ The only moving parts are a PDF file and the reader's JavaScript interpreter.
 
 | # | Layer | Language | Contract it must satisfy |
 |---|---|---|---|
-| 1 | **Corpus** `data/` | Python | Normalised text, 41-symbol alphabet, deterministic train/val split by offset. Licensed (Gutenberg = public domain). |
-| 2 | **Tokenizer** `train/prepare.py` + `pdf/js/tokenizer.js` | Python + JS | A character maps to exactly one id in both implementations; unknown characters map to `<unk>` = 2, never throw. |
+| 1 | **Corpus** `data/tinystories/` | Python | Normalised text, deterministic split by story, no story in both halves. Licensed (CDLA-Sharing-1.0). |
+| 2 | **Tokenizer** `train/prepare_tinystories.py` + `out/tokenizer.js` | Python + JS | A word maps to exactly one id in both implementations; unknown words map to `<unk>` = 2 and never throw. |
 | 3 | **Model** `train/model.py` | PyTorch | Uses only ops the JS kernel can mirror: matmul, softmax, layer-norm, GELU(tanh), embedding lookup, causal mask. |
-| 4 | **Quantiser + packer** `train/export.py` | Python | int8 symmetric per-tensor, deterministic blob layout, manifest-driven offsets (JS hardcodes nothing). |
-| 5 | **Inference kernel** `pdf/js/engine.js` | ES5 JS | Bit-comparable with PyTorch to ≤ 1e-4 max abs diff on logits; otherwise the parity test fails the build. |
-| 6 | **PDF assembler** `pdf/build_pdf.py` | Python (reportlab) | Emits AcroForm fields + `/AA` JavaScript actions; the weight text and the kernel both live in the same document. |
-| 7 | **Evaluation** `eval/` | Python | Perplexity, top-1, citation-free honesty checks; ablations vs a bigram baseline. Numbers land in `STATUS.md`. |
+| 4 | **Quantiser + packer** `train/export.py` | Python | int8 symmetric, **one scale per row**, deterministic blob layout, manifest-driven offsets (JS hardcodes nothing). |
+| 5 | **Inference kernel** `out/kernel.js` | ES5 JS | Bit-comparable with PyTorch to <= 1e-4 max abs diff on logits; measured at 6.34e-06. |
+| 6 | **PDF assembler** `pdf/build_pdf.py` | Python (reportlab + pikepdf) | Emits AcroForm fields and a **typed** `/S /JavaScript` open action; weights, stories and page map all in one document. |
+| 7 | **Evaluation** `eval/` | Python + Node | Held-out perplexity against a bigram floor, int8-vs-float32 text agreement, and two artifact audits. Numbers land in `RESULTS.md`. |
 
 **The reason layer 5 exists in both languages:** a second implementation of the same forward pass is
 the only way to prove the blob is faithful. If the JS kernel diverges from PyTorch, either the
@@ -74,82 +58,99 @@ quantiser or the kernel is wrong, and the parity test names which.
 
 ## 3. Parameter budget (the real design constraint)
 
-The weights are printed as text, so the budget is *page count*, not VRAM.
+The weights are printed as text, so the budget is page count, not VRAM. One A4 page holds 92 base64
+characters per row across 100 rows, which is **6,900 bytes of weights per page**.
 
 | Tensor | Shape | Count |
 |---|---|---|
-| `tok_emb` (tied head) | 41 × 64 | 2,624 |
-| `pos_emb` | 128 × 64 | 8,192 |
-| per block: `ln1`, fused `attn` (3d×d), `proj`, `ln2`, `ff1` (4d×d), `ff2` (d×4d) | | 49,984 |
-| × 2 blocks | | 99,968 |
-| **total** | | **110,784** |
+| `tok_emb` (tied head) | 2,004 x 96 | 192,384 |
+| `pos_emb` | 256 x 96 | 24,576 |
+| per block: `ln1`, fused `attn` (3d x d), `proj`, `ln2`, `ff1` (4d x d), `ff2` (d x 4d) | | 111,840 |
+| x 3 blocks | | 335,520 |
+| **total** | | **552,480** |
 
 | Stage | Size |
 |---|---|
-| float32 checkpoint | 443 KB |
-| int8 blob | 108 KB |
-| base64 in PDF | 144 KB |
-| A4 pages of weight text @ ~3.5 KB/page | **~42** |
+| float32 checkpoint | 2,253,648 bytes |
+| int8 blob | 587,463 bytes |
+| base64 in PDF | 783,284 characters, 8,514 rows |
+| A4 pages of weight text | **86** |
 
-Weight tying (the output projection *is* `tok_emb`) saves 2,624 params — small, but it also removes
-one matrix from the JS kernel, which is a correctness win as well as a size win.
+Weight tying (the output projection is `tok_emb`) saves 192,384 params and removes one matrix from
+the JS kernel, which is a correctness win as well as a size win.
 
-**Why not bigger:** 3 layers, d=96 would be 358 K params → 136 pages on CPU-only training in
-minutes. Reported as a measured tradeoff in `docs/EXPERIMENTS.md`, not a guess.
+**Why not bigger:** a float32 model this size would need 341 pages of weight text, which stops being
+a document. int8 is what makes the artifact possible at all, and it is not free: 5 of 8 prompts match
+the float32 export at greedy decoding, 2 of 8 at temperature 0.9, diverging around word 12.
+
+**Why 2,004 words and not 6,004:** the wider vocabulary cuts out-of-vocabulary tokens from 7.38% to
+5.7% but costs 20 more pages of weights. The narrow vocabulary is what fits, and the OOV rate is
+reported rather than hidden.
 
 ---
 
 ## 4. Tokenisation, stated exactly
 
-"Multiplying by a mathematical formula to get the tokenization" is, precisely:
+1. **Encode**: each word maps to an integer id via the 2,004-word table, produced by frequency count
+   on the training split only. `<pad>=0, <bos>=1, <unk>=2, <eos>=3`, then words by frequency.
+2. **Forward**: `logits = TinyGPT(ids)[-1]` of shape `(2004,)`.
+3. **Sample**: divide logits by temperature, keep top-k, draw from the softmax. Greedy (`argmax`)
+   loops forever because it returns to the same attractor, so the demo samples at 0.9 / top-8 and
+   grounded answers at 0.5 / top-8.
+4. **Decode**: `itos[id]` back to words, joined by the same rules `tokenizer.js` uses for encoding.
 
-1. **Encode** — each character maps to an integer id via a 41-entry table:
-   `id(c) = stoi[c]`, with `<pad>=0, <bos>=1, <unk>=2` and the alphabet occupying 3…40.
-2. **Forward** — `logits = TinyGPT(ids)[-1]` of shape `(41,)`.
-3. **Tokenise** — the next token is `argmax_v logits[v]`, computed by scanning 41 floats.
-4. **Decode** — `itos[id]` back to a character, append, repeat.
-
-Step 3 is the "multiplication by a formula": the logits are produced by
-`x_final · tok_embᵀ`, a `(64,) × (64×41)` matmul followed by a 41-way `argmax`. The same arithmetic
-CPU-side produces the ground truth in `eval/parity.py`.
-
-Sampling is greedy by default; a temperature variant divides logits by `T` before the max, using the
-same 41-element loop.
+Step 3 is where a word-level model differs from a character model: the output projection is a
+`(96,) x (96 x 2004)` matmul followed by a 2,004-way selection, and `<unk>` must be **skipped rather
+than treated as end-of-text**. Treating it as a stop token truncated every sample to one token until
+that was found.
 
 ---
 
-## 5. Runtime constraints (honest, not hidden)
+## 5. Retrieval, and why the answer is not generated
 
-| Constraint | Consequence in the design |
-|---|---|
-| PDF JavaScript executes only in **Acrobat Reader / Acrobat Pro** (and partially Foxit). Chrome, Firefox and pdf.js **do not** run PDF JS. | The demo is a PDF that must be opened in Acrobat. This is documented in the README rather than pretended away. |
-| Acrobat's engine is old-ish | JS is written in **ES5**: `var`, `function`, no arrow functions, no classes, no template literals, no `let`/`const`. |
-| `atob` does not exist in Acrobat JS | A ~25-line base64 decoder is implemented in `engine.js` and unit-tested against Python's `base64`. |
-| No `console` in some builds | Diagnostics go through `console.println` when available, otherwise to a hidden field. |
-| Script size limits | The kernel is minified and kept under ~40 KB; the weight blob is data, not code, so it is not minified. |
-| No file system, no network, no timers of consequence | No streaming, no caching across documents. Entire completion is computed in one blocking pass and limits `max_new` tokens. |
+The PDF carries a 420-passage BM25 index over passages from the printed training stories.
+
+```
+question -> BM25 over 420 passages -> best passage
+                                            |
+                     score floor AND at least 2 distinctive terms?
+                                    |                  |
+                                   yes                 no
+                                    |                  |
+                         quote it, name the page   refuse, no citation
+```
+
+**The answer is the quotation.** It carries the story id, the paragraph index and the real PDF page
+number from `page_map.json`, so a reader can turn to that page and read the sentence. The model is
+never asked to produce a fact.
+
+The model's contribution is the continuation printed underneath, which is labelled as the part to
+trust least. Measured with `eval/tune_grounded.js`: at temperature 0.5 the continuation shares 17.1%
+of its content terms with the cited passage, against 12.8% at 0.9, with no verbatim echo at any
+setting tested.
+
+**Three refusal rules were tried and measured to fail** before the current one: a raw BM25 score
+floor (fails on stopwords), maximum matched IDF (fails on a single common-ish verb), and an IDF
+coverage ratio (bad queries score a perfect 1.00). Counting rare terms and requiring two works.
 
 ---
 
-## 6. Forward pass, layer by layer
+## 6. Runtime constraints (stated, not hidden)
 
-```
-ids (T,) ──► tok_emb[ids] + pos_emb[0:T]              → x (T, 64)
+Acrobat's ES5 interpreter has no `let`, no `const`, no arrow functions, no classes, no template
+literals and no `atob`. Some builds have no `console`. There are no typed arrays, so every matmul is
+a plain array of doubles.
 
-for block in 0..1:
-    h  = LayerNorm(x)                                  μ, σ over the 64-vector
-    qkv = h·W_attnᵀ + b_attn                           (T, 192)
-    q,k,v = split(qkv, 3)                              each (T, 64) → 4 heads × 16
-    A  = softmax( q·kᵀ / √16  + causal_mask )          (4, T, T), −inf above diagonal
-    x  = x + (A·v)·W_projᵀ + b_proj                    residual
-    h  = LayerNorm(x)
-    x  = x + GELU(h·W_ff1ᵀ + b_ff1)·W_ff2ᵀ + b_ff2      residual, 64→256→64
+Consequences that shaped the code:
 
-logits = x · tok_embᵀ                                  (T, 41)  ← tied weights
-```
+- the base64 decoder is hand-written shift-and-mask
+- the IEEE-754 float reader is built out of bit operations
+- attention is recomputed per query, keeping memory linear rather than quadratic
+- every timer in the browser demo has a hard deadline, because a stalled timer in a PDF is
+  indistinguishable from a hang
 
-Every operation above has a line-for-line counterpart in `pdf/js/engine.js`; the parity test
-(`eval/parity.py`) runs the same prompt through both and asserts `max|Δlogits| ≤ 1e-4`.
+The same constraint became the test strategy: because the kernel is plain ES5, it also runs
+unchanged under Node, which is how it can be compared against PyTorch without opening Acrobat.
 
 ---
 
@@ -157,9 +158,12 @@ Every operation above has a line-for-line counterpart in `pdf/js/engine.js`; the
 
 | Failure | Handling |
 |---|---|
-| Character not in the alphabet | `<unk>` id 2; never throws, never silently drops the character position. |
-| Prompt longer than `ctx` | Truncate from the left (keep the most recent 128 chars) — the field shows a truncated marker. |
-| NaN/Inf in a layer | Layer norm uses `eps=1e-5`; dequantised weights are clamped to the int8 range. A NaN guard aborts the pass and writes an error into the output field instead of printing garbage. |
-| Model produces only `<unk>` | Output field shows a diagnostic rather than an empty string; counted as a failure in evaluation. |
-| Viewer lacks PDF JS | The PDF renders as a normal document: the weight text is visible and legible, with an explanatory note. Degrades to an artefact rather than an error. |
-| Script too slow | `max_new` capped; completion is O(max_new · T · d²) — measured, and reported. |
+| Word not in the vocabulary | `<unk>` id 2, **skipped rather than treated as end-of-text**. Treating it as a stop truncated every sample to one token until it was found. |
+| Prompt longer than `ctx` | Truncate from the left, keeping the most recent 256 tokens. |
+| NaN or Inf in a layer | Layer-norm `eps=1e-5`; dequantised weights clamped to the int8 range; a NaN guard aborts the pass and writes an error rather than printing garbage. |
+| Model emits only `<unk>` | Counted as a failure in evaluation, not silently returned. |
+| Reader has no PDF JavaScript | Degrades to a readable document: the weight text is legible and the form does nothing. Chrome, Firefox and pdf.js never run PDF JavaScript, so this is the common case outside Acrobat. |
+| Open action malformed | A bare stream at `/AA /Open` opens perfectly and runs nothing. The audit asserts `/S == /JavaScript` explicitly. |
+| Retrieval finds nothing | Named refusal with the term count that caused it, and no citation issued. |
+| Script too slow | `max_new` capped; completion is O(max_new x T x d^2). Measured and reported. |
+| Stale artifact | `pdf/verify_pdf.py` and `eval/pdf_offline_audit.py` read the built PDF's own bytes, not a source copy. |

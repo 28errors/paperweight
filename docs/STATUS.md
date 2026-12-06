@@ -55,11 +55,31 @@ Read those two loss columns together. They are within 0.1 of each other and movi
 together, which is what the by-book split was for. The v1 gap at the same point was
 already reversing.
 
+## Where it actually landed (current)
+
+Everything above is the history of how it went wrong. This is what ships now.
+
+- **552,480 parameters**, trained on **190,000 TinyStories** (42.5 M tokens), split by story with
+  9,997 held out. Story split, not book split, because TinyStories has no books.
+- **18.09 held-out perplexity** against a bigram count model at **38.51** on the same 2.1 M-token
+  slice. Top-1 **38.5%**.
+- The corpus was the real problem, not the architecture. The 936,480-parameter Gutenberg model
+  reached 86.3 perplexity and wrote word salad. Same architecture, different data, fewer parameters:
+  86.3 to 18.09.
+- The shipped PDF is **8,090 pages, 9,229,016 bytes**, with 86 pages of int8 weights and 8,000 of the
+  training stories printed after them.
+- Parity against PyTorch: **6.34e-06** max absolute logit difference across 8 prompts, 0 failures.
+- Retrieval: 420 passages, BM25, citations carry a real PDF page number from `page_map.json`.
+
 ## Still true, and still bad
 
-- Even at 364 K parameters this is small. It will write plausible nineteenth
-  century prose and nothing else, and it will lose the thread inside a sentence.
-- 40,000 steps is about 10 hours on four CPU threads. That is the wall, not the
-  plan.
-- The PDF's JavaScript interpreter is slower than Chrome's. Speed reported from
-  the browser is an upper bound on what the PDF will feel like.
+- A 552,480-parameter model writes short children's prose. It does not reason, and it cannot read a
+  question. The continuation under each citation is the weak half of the demo and is labelled as such.
+- **7.38%** of held-out tokens fall outside the 2,004-word vocabulary and render as blank blocks.
+- Context is 256 tokens, about 250 words. Extending it is not a prompt trick, it needs far more data.
+- Evaluation scripts `eval/generate.py` and `eval/quality.py` still char-tokenise their prompts, so on
+  a word-level model they measure `<unk>` ids and report numbers that mean nothing. They are marked
+  broken in `RESULTS.md` rather than left to produce plausible output.
+- Acrobat has no typed arrays, so inference is slow by native standards.
+- The PDF's JavaScript interpreter is slower than Chrome's, so speed measured in a browser is a lower
+  bound on how slow the PDF feels, not an upper one. That sentence used to say the opposite.
