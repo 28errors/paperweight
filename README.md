@@ -6,8 +6,10 @@ Open the PDF and the weights are printed on the pages as text. The thing that re
 weights is JavaScript inside the same file. Your PDF reader runs it, which means a language
 model works with the wifi switched off, with nothing installed, and with no server anywhere.
 
-Open `pdf/paperweight.pdf` in Acrobat Reader to try it. Chrome and Firefox refuse to run
-JavaScript inside PDFs at all, so there the form just sits there being a form.
+Open `pdf/paperweight.pdf` in Chrome, Firefox, Edge or Acrobat and click Ask. It runs in
+the browser: Chromium's PDF engine (PDFium) and Firefox's (pdf.js) both execute the script
+inside the file, and the document trigger is a catalog `/OpenAction`, which is the one
+PDFium actually fires.
 
 Every number in this file is produced by a command in [RESULTS.md](RESULTS.md), including
 the ones that make the project look worse. If a claim is not in there, it is not measured.
@@ -125,14 +127,14 @@ offsets, which is why adding a word-level tokeniser later needed no change to th
 
 ## Why the JavaScript looks like 2009
 
-Acrobat's interpreter has no `let` or `const`, no arrow functions, no classes, no template
-literals and no `atob`. Some builds do not even have `console`. So the base64 decoder is
+The PDF JavaScript interpreter has no `let` or `const`, no arrow functions, no classes, no
+template literals and no `atob`. Some builds do not even have `console`. So the base64 decoder is
 hand-written shift-and-mask, the IEEE-754 float reader is built out of bit operations, and
 attention is recomputed per query to keep memory linear instead of quadratic.
 
 Writing it that way accidentally solved my testing problem. Because the file has to be plain
-ES5, it also runs unchanged in a browser, which means I can test the kernel under Node
-against PyTorch without ever opening Acrobat. The constraint became the test strategy.
+ES5, it runs unchanged under Node too, which means I can test the kernel against PyTorch
+without opening any reader at all. The constraint became the test strategy.
 
 ---
 
@@ -195,9 +197,8 @@ two disagree then the weights in the file are decoration. I check it three ways.
 With float32 weights the maximum absolute logit difference against PyTorch is 6.34e-06 across
 8 prompts, which rules out forward-pass, causal-mask and tied-head errors. With int8 weights
 I compare generated text rather than logits, because that is what a reader sees. And I pull
-the script out of the built PDF's `/AA/Open` stream and run it under Node against a stub of
-Acrobat's field API, so the thing under test is the shipped bytes and not a copy of the
-source.
+the script out of the built PDF's `/OpenAction` stream and run it under Node against a stub of
+the field API, so the thing under test is the shipped bytes and not a copy of the source.
 
 That last check earned its keep. A bare stream at `/AA /Open` instead of a typed
 `/S /JavaScript` action opens perfectly and runs nothing, and every earlier test passed on
@@ -269,7 +270,7 @@ reasoning across documents, and extending it is not a prompt trick. It needs tra
 more data than 190,000 stories.
 
 Word-level tokenisation means 7.38% of tokens are unknown, so rare words and proper names
-degrade. Acrobat has no typed arrays, so every matmul is a plain array of doubles and
+degrade. PDF JavaScript has no typed arrays, so every matmul is a plain array of doubles and
 inference is slow by native standards.
 
 There is no OCR, no table extraction and no multi-language support. Text PDFs only.

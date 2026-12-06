@@ -6,8 +6,8 @@ The document is two things at once:
   * a working application -- the same base64 string is parsed by the embedded JS
     and used to autocomplete text field input.
 
-Acrobat-only APIs used: this.getField, /AA document-actions, AFSimple_Calculate is
-NOT used. The document JS is attached via /AA /WC (will close) and /Open, which
+PDF JavaScript APIs used: this.getField and a catalog /OpenAction. AFSimple_Calculate is
+NOT used. The document JS is attached via a catalog /OpenAction plus /AA /Open, so both
 is the portable way to get script running without requiring the user to click.
 """
 from __future__ import annotations
@@ -40,7 +40,7 @@ def add_button(pdf, rect, page_w, page_h, max_new: int, name: str = "go",
     """Attach a clickable widget with a /A JavaScript action.
 
     reportlab 5 has no pushbutton in AcroForm, so the annotation is built by hand
-    here. The /A /JS action is what Acrobat runs on click; this is the only way to
+    here. The /A /JS action is what the reader runs on click; this is the only way to
     get a button that actually calls into the kernel from the PDF itself.
     """
     import pikepdf
@@ -51,9 +51,8 @@ def add_button(pdf, rect, page_w, page_h, max_new: int, name: str = "go",
         JS=pdf.make_stream(f"{call}({max_new});".encode("utf-8")),
     )
 
-    # Build a real appearance stream. Without /AP a viewer has nothing to draw and the
-    # widget is invisible or inert; Acrobat used to fall back to /MK and render something,
-    # browsers do not. This was why the buttons did nothing outside Adobe.
+    # Build a real appearance stream with /BBox: an /AP /N stream is a Form XObject and a
+    # viewer cannot place it without one.
     label_w = len(label) * 5.4
     tx = max(6.0, (w_ - label_w) / 2.0)
     ty = max(4.0, (h_ - 8.0) / 2.0)
@@ -61,6 +60,10 @@ def add_button(pdf, rect, page_w, page_h, max_new: int, name: str = "go",
         f"q 0.864 0.643 0.345 rg 0 0 {w_:.2f} {h_:.2f} re f Q "
         f"q 0.08 0.07 0.05 rg BT /Helv 9 Tf {tx:.2f} {ty:.2f} Td ({label}) Tj ET Q"
     )
+    ap_stream = pdf.make_stream(ap_src.encode("utf-8"))
+    ap_stream.Type = pikepdf.Name("/XObject")
+    ap_stream.Subtype = pikepdf.Name("/Form")
+    ap_stream.BBox = pikepdf.Array([0, 0, w_, h_])
 
     widget = pdf.make_indirect(pikepdf.Dictionary(
         Type=pikepdf.Name("/Annot"),
@@ -76,20 +79,20 @@ def add_button(pdf, rect, page_w, page_h, max_new: int, name: str = "go",
         P=pdf.pages[0].obj,
         A=action,
         DA=pikepdf.String("/Helv 9 Tf 0.08 0.07 0.05 rg"),
+        # PDFium paints /MK /BG for a pushbutton and ignores /AP entirely, so the fill has
+        # to live here for a Chromium reader to draw the button at all.
         MK=pikepdf.Dictionary(
             CA=pikepdf.String(label),
             BG=pikepdf.Array([0.864, 0.643, 0.345]),
         ),
-        AP=pikepdf.Dictionary(
-            N=pdf.make_stream(ap_src.encode("utf-8")),
-        ),
+        AP=pikepdf.Dictionary(N=ap_stream),
     ))
     page = pdf.pages[0]
     if "/Annots" not in page.obj:
         page.obj.Annots = pdf.make_indirect(pikepdf.Array([]))
     page.obj.Annots.append(widget)
     # Also register it in /AcroForm /Fields. pikepdf warns loudly when a widget is
-    # only reachable through a page's /Annots, and Acrobat follows the AcroForm
+    # only reachable through a page's /Annots, and a viewer follows the AcroForm
     # tree when it decides what to render and what to run actions for.
     if "/AcroForm" not in pdf.Root:
         # /DR must carry the font the button /DA references, or a viewer cannot lay the
@@ -151,8 +154,8 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
         "Ask finds the passage in this document that answers your question and cites it.",
         "Plain just continues your text with no grounding, for comparison.",
         "",
-        "Open this file in Chrome, Firefox, Edge or Acrobat. It runs offline:",
-        "nothing here talks to a server, and nothing needs installing.",
+        "Open this file in Chrome, Firefox or Edge. It runs offline: nothing",
+        "here talks to a server, and nothing needs installing.",
         "",
         f"Embedded weights: {len(rows)} rows of base64, {len(b64) // 1024} KiB",
         f"Kernel: {len(kjs)} bytes of ES5 JavaScript",
@@ -316,7 +319,7 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
     #
     # Layout of the stream: the kernel, then the weights, then a small driver.
     # They are concatenated (not eval'd) so the script stays one ES5 unit and
-    # Acrobat's parser sees exactly what is in out/kernel.js.
+    # the PDF JavaScript parser sees exactly what is in out/kernel.js.
     import pikepdf
 
     driver = f"""
@@ -331,9 +334,16 @@ function ppwField(n) {{ return PPWDOC.getField(n); }}
 function ppwErr(m) {{ try {{ ppwField('diag').value = String(m); }} catch (e) {{}} }}
 function ppwInit() {{
   try {{
+    /* Write a trace before anything else. If the diag field still reads 'Not run' after
+       the document opens, this line never executed and the problem is the trigger, not
+       the engine. If it reads 'script started', the trigger works and the fault is later. */
+    ppwField('diag').value = 'script started';
     PPWENGINE = PPW.buildEngine(PPW_B64);
     PPWRET = PPW_RET.build(PPW_IDX);
     PPWASK = PPW_ASK.build(PPWENGINE, PPWRET, {{ maxNew: {max_new} }});
+    ppwField('diag').value = 'ready  vocab=' + PPWENGINE.vocab.length +
+      '  d_model=' + PPWENGINE.cfg.dModel + '  layers=' + PPWENGINE.cfg.nLayer +
+      '  ctx=' + PPWENGINE.cfg.ctx + '  tensors=' + PPWENGINE.weights_loaded;
   }} catch (e) {{ ppwErr('init: ' + e); }}
 }}
 /* Ask: retrieve a passage, condition the model on it, cite it. When nothing in
@@ -390,12 +400,16 @@ ppwInit();
         # it is. Earlier builds did exactly that and the only reason it went unnoticed is
         # that the extractor read the raw bytes instead of validating the structure.
         script_stream = pdf.make_indirect(pdf.make_stream(body.encode("utf-8")))
-        pdf.Root.AA = pdf.make_indirect(pikepdf.Dictionary(
-            Open=pdf.make_indirect(pikepdf.Dictionary(
-                S=pikepdf.Name("/JavaScript"),
-                JS=script_stream,
-            ))
+        js_action = pdf.make_indirect(pikepdf.Dictionary(
+            S=pikepdf.Name("/JavaScript"),
+            JS=script_stream,
         ))
+        # Catalog /OpenAction is the trigger PDFium honours. /AA/Open is an extension:
+        # Chromium installs it and never fires it, which is why the fields and buttons
+        # rendered correctly in Chrome while nothing ever ran. Both are written so every
+        # reader shares one file; llm.pdf and DoomPDF rely on the same key.
+        pdf.Root.OpenAction = js_action
+        pdf.Root.AA = pdf.make_indirect(pikepdf.Dictionary(Open=js_action))
         add_button(pdf, btn_rect, w, h, max_new, name="ask", label="Ask",
                    call="ppwAsk")
         add_button(pdf, btn2_rect, w, h, max_new, name="plain", label="Plain",

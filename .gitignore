@@ -28,3 +28,6 @@ docs/README-OLD.md
 # Rebuild with: python pdf/build_pdf.py
 
 web/paperweight.pdf
+
+# probe PDFs are diagnostic scratch, not artifacts
+pdf/probe_*.pdf
