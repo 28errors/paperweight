@@ -246,6 +246,17 @@
 
   .meta b { color: var(--mid); font-weight: 500; }
 
+  /* The footnote under a result. Deliberately informal: it is the one place the page
+     admits the prose is bad, and it should read like a person wrote it, not a tooltip. */
+  .aside {
+    margin-top: 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--light);
+  }
+
+  .aside b { color: var(--mid); font-weight: 600; }
+
   /* ---------- limits ---------- */
 
   .limits { margin: 0; padding: 0; list-style: none; }
@@ -487,7 +498,18 @@
           '<span><b>' + ms + '</b> ms</span>' +
           '<span><b>' + res.candidates + '</b> passages matched</span>' +
           '<span>bm25 <b>' + c.score + '</b></span>' +
-        '</div>';
+        '</div>' +
+        '<p class="aside">' +
+          '<b>Yes, I know. That sentence is barely holding itself together.</b> ' +
+          'That is the bit I find funny about the whole project. A model with 552,480 ' +
+          'parameters in 2026 is roughly the size of a bacterium with opinions, and I asked ' +
+          'it to write English inside a PDF. It does not know what a dog is. It has never ' +
+          'heard of a plot. What it has learned is that after "she was very" comes an ' +
+          'emotion, and after a problem comes somebody helping, and that stories end with ' +
+          'the word end. So it does that, cheerfully, forever, and every so often it produces ' +
+          'a sentence that is accidentally perfect. The quotation above is the part that is ' +
+          'true. This part is the part that is <i>trying</i>, and honestly I like it more.' +
+        '</p>';
 
       typeOut(res.answer);
 
