@@ -1,0 +1,81 @@
+{
+ "ckpt": "train/runs/tiny/model.pt",
+ "tolerance": 0.0001,
+ "cases": 8,
+ "failures": 0,
+ "passed": true,
+ "rows": [
+  {
+   "prompt": "alice was",
+   "tokens": 2,
+   "max_abs_diff": 6.10530206612836e-06,
+   "argmax_agree": true,
+   "torch_argmax": "so",
+   "js_argmax": "so",
+   "pass": true
+  },
+  {
+   "prompt": "the queen",
+   "tokens": 2,
+   "max_abs_diff": 3.1919201344265957e-06,
+   "argmax_agree": true,
+   "torch_argmax": ".",
+   "js_argmax": ".",
+   "pass": true
+  },
+  {
+   "prompt": "down the rabbit",
+   "tokens": 3,
+   "max_abs_diff": 6.337841215287021e-06,
+   "argmax_agree": true,
+   "torch_argmax": ".",
+   "js_argmax": ".",
+   "pass": true
+  },
+  {
+   "prompt": "she said",
+   "tokens": 2,
+   "max_abs_diff": 5.104479645190452e-06,
+   "argmax_agree": true,
+   "torch_argmax": ",",
+   "js_argmax": ",",
+   "pass": true
+  },
+  {
+   "prompt": "i wonder",
+   "tokens": 2,
+   "max_abs_diff": 4.011393578196021e-06,
+   "argmax_agree": true,
+   "torch_argmax": ".",
+   "js_argmax": ".",
+   "pass": true
+  },
+  {
+   "prompt": "there was nothing",
+   "tokens": 3,
+   "max_abs_diff": 2.4788494183969334e-06,
+   "argmax_agree": true,
+   "torch_argmax": ".",
+   "js_argmax": ".",
+   "pass": true
+  },
+  {
+   "prompt": "the hatter",
+   "tokens": 2,
+   "max_abs_diff": 2.6980389304931407e-06,
+   "argmax_agree": true,
+   "torch_argmax": "<unk>",
+   "js_argmax": "<unk>",
+   "pass": true
+  },
+  {
+   "prompt": "off with her",
+   "tokens": 3,
+   "max_abs_diff": 2.7249197085410515e-06,
+   "argmax_agree": true,
+   "torch_argmax": "friends",
+   "js_argmax": "friends",
+   "pass": true
+  }
+ ]
+}

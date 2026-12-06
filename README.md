@@ -10,6 +10,9 @@ JavaScript inside the same file, so your PDF reader does all the work.
 Open `pdf/paperweight.pdf` in Acrobat Reader to try it. Chrome and Firefox don't run
 JavaScript in PDFs at all, so the form just sits there being a form.
 
+Every number in this file is reproduced by a command in [RESULTS.md](RESULTS.md), including
+the ones that make the project look worse. If a claim is not in there, it is not measured.
+
 The model is 552,480 parameters, trained from scratch on 190,000 TinyStories, and it
 ships with 8,000 of those stories printed across the pages of the same document. That
 matters: the text you can read is text the model was trained on, so you can check any

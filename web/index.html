@@ -4,18 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A 552,480-parameter language model stuffed inside a PDF</title>
-<meta name="description" content="The weights are printed on the pages. JavaScript in the same file runs them. Retrieval keeps every answer inside the document, and it refuses when the document does not cover it.">
+<meta name="description" content="One PDF file, 8,090 pages. The weights are printed on the pages. JavaScript inside the same PDF runs them. Retrieval keeps every answer inside the document, and it refuses when the document does not cover it.">
 <style>
   :root {
-    --fg: #16181a;
-    --mid: #5c6167;
-    --light: #8b9096;
-    --line: #e3e5e8;
-    --bg: #ffffff;
-    --blue: #1b4dd8;
-    --red: #b3261e;
-    --redbg: #fdf3f2;
-    --green: #17683a;
+    --bg: #131417;
+    --panel: #1a1c20;
+    --line: #2a2d32;
+    --fg: #e9eaec;
+    --mid: #a0a5ad;
+    --light: #7c828b;
+    --amber: #e0a458;
+    --amber-dim: #b8853f;
+    --gtn: #6fbf8a;
+    --gtnbg: #14201a;
+    --red: #e5735f;
+    --redbg: #241614;
   }
 
   * { box-sizing: border-box; }
@@ -42,7 +45,7 @@
     margin: 0 0 20px;
   }
 
-  .num { color: var(--blue); }
+  .num { color: var(--amber); }
 
   p { margin: 0 0 18px; }
 
@@ -66,11 +69,11 @@
     border-bottom: 1px solid var(--line);
   }
 
-  a { color: var(--blue); }
+  a { color: var(--amber); }
 
   code {
     font: 0.92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    background: #f4f5f7;
+    background: var(--panel);
     padding: 1px 5px;
     border-radius: 3px;
   }
@@ -89,33 +92,35 @@
     font: inherit;
     font-size: 16px;
     padding: 13px 15px;
-    border: 1px solid #d3d7dc;
+    border: 1px solid var(--line);
     border-radius: 8px;
-    background: #fff;
+    background: var(--panel);
     color: var(--fg);
   }
 
+  #q::placeholder { color: var(--light); }
+
   #q:focus {
     outline: none;
-    border-color: var(--blue);
-    box-shadow: 0 0 0 3px rgba(27,77,216,0.12);
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(224,164,88,0.16);
   }
 
   #go {
     font: inherit;
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 600;
     padding: 13px 22px;
     border: 0;
     border-radius: 8px;
-    background: var(--blue);
-    color: #fff;
+    background: var(--amber);
+    color: #17130c;
     cursor: pointer;
   }
 
-  #go:hover:not(:disabled) { background: #1740b8; }
-  #go:disabled { opacity: 0.55; cursor: default; }
-  #go:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  #go:hover:not(:disabled) { background: #eab06b; }
+  #go:disabled { opacity: 0.5; cursor: default; }
+  #go:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
   .examples {
     font-size: 14px;
@@ -133,21 +138,19 @@
     padding: 6px 11px;
     border: 1px solid var(--line);
     border-radius: 99px;
-    background: #fff;
+    background: transparent;
     color: var(--mid);
     cursor: pointer;
   }
 
-  .examples button:hover { border-color: #b9bec5; color: var(--fg); }
-  .examples button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .examples button:hover { border-color: var(--amber-dim); color: var(--amber); }
+  .examples button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
   /* ---------- result ---------- */
 
-  .result { margin-top: 4px; }
-
   .quote {
-    border-left: 3px solid var(--green);
-    background: #f6faf7;
+    border-left: 3px solid var(--gtn);
+    background: var(--gtnbg);
     padding: 16px 18px;
     border-radius: 0 8px 8px 0;
     margin-bottom: 14px;
@@ -157,7 +160,7 @@
     font-size: 12px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--green);
+    color: var(--gtn);
     font-weight: 600;
     margin-bottom: 8px;
   }
@@ -172,6 +175,7 @@
     padding: 14px 16px;
     border: 1px solid var(--line);
     border-radius: 8px;
+    background: var(--panel);
   }
 
   .cont .lab {
@@ -190,7 +194,7 @@
     width: 2px;
     height: 1em;
     vertical-align: -0.13em;
-    background: var(--blue);
+    background: var(--amber);
     animation: blink 1s steps(2, start) infinite;
   }
 
@@ -210,16 +214,16 @@
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #fff;
+    color: #1a0d0b;
     background: var(--red);
     padding: 4px 9px;
     border-radius: 4px;
     margin-bottom: 12px;
   }
 
-  .refused .why { font-size: 16px; color: #5a1a16; margin: 0 0 8px; }
+  .refused .why { font-size: 16px; color: #f2ccc4; margin: 0 0 8px; }
   .refused .why b { color: var(--red); }
-  .refused .sub { font-size: 14px; color: #8a5a56; margin: 0; }
+  .refused .sub { font-size: 14px; color: #b8918a; margin: 0; }
 
   .meta {
     font-size: 13px;
@@ -232,7 +236,7 @@
 
   .meta b { color: var(--mid); font-weight: 500; }
 
-  /* ---------- constraint list ---------- */
+  /* ---------- limits ---------- */
 
   .limits { margin: 0; padding: 0; list-style: none; }
 
@@ -250,8 +254,8 @@
     flex: none;
     font-size: 14px;
     font-weight: 600;
-    color: var(--blue);
-    min-width: 62px;
+    color: var(--amber);
+    min-width: 78px;
   }
 
   .limits .d { font-size: 16px; color: var(--mid); }
@@ -268,6 +272,9 @@
     gap: 6px 20px;
   }
 
+  footer a { color: var(--mid); text-decoration: none; border-bottom: 1px solid var(--line); }
+  footer a:hover { color: var(--amber); border-bottom-color: var(--amber); }
+
   @media (max-width: 560px) {
     main { padding: 40px 20px 64px; }
     h1 { font-size: 28px; }
@@ -276,6 +283,7 @@
     #go { padding: 14px 22px; }
     .examples button { padding: 9px 11px; }
     .limits li { flex-direction: column; gap: 2px; }
+    .limits .n { min-width: 0; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -290,9 +298,8 @@
 
   <p class="lede">
     This is one PDF file, <b>8,090 pages long</b>. The model’s weights are printed on the
-    pages as text. The code that runs them is JavaScript inside the same PDF. Your browser
-    or Acrobat executes it, so <b>a language model runs with no server, no install and no
-    network</b>.
+    pages as text. The code that runs them is JavaScript inside the same PDF, so
+    <b>a language model runs with no server, no install and no network</b>.
   </p>
 
   <h2>Try it</h2>
@@ -349,6 +356,7 @@
   <footer>
     <a href="https://github.com/28errors/paperweight">Source</a>
     <a href="paperweight.pdf">The PDF</a>
+    <a href="https://github.com/28errors/paperweight/blob/master/RESULTS.md">All the numbers</a>
     <span id="build"></span>
   </footer>
 
@@ -399,7 +407,7 @@
     }
   }
 
-  /* Story -> PDF page, written by the PDF build. Without it a citation cannot name a page
+  /* Story to PDF page, written by the PDF build. Without it a citation cannot name a page
      you can turn to, which is the whole point, so it is fetched once and used if present. */
   function loadPages() {
     var x = new XMLHttpRequest();

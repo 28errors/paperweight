@@ -1,0 +1,17 @@
+{
+ "n_tokens": 40,
+ "results": [
+  {
+   "temperature": 0,
+   "exact": 5,
+   "prompts": 8,
+   "mean_divergence_word": 12.67
+  },
+  {
+   "temperature": 0.9,
+   "exact": 2,
+   "prompts": 8,
+   "mean_divergence_word": 11
+  }
+ ]
+}
