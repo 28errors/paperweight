@@ -3,399 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A 552,480-parameter language model stuffed inside a PDF</title>
-<meta name="description" content="One PDF file, 8,090 pages. The weights are printed on the pages. JavaScript inside the same PDF runs them. Retrieval keeps every answer inside the document, and it refuses when the document does not cover it.">
+<title>Paperweight</title>
+<meta name="description" content="A 552,480-parameter language model whose weights are printed in a PDF. The forward pass runs in the PDF reader, offline.">
 <style>
-  :root {
-    --bg: #101113;
-    --panel: #17191c;
-    --line: #262a2f;
-    --line2: #33383f;
-    --fg: #e6e8eb;
-    --mid: #a2a8b0;
-    --dim: #757c85;
-    --amber: #e0a458;
-    --amber-dim: #a8793c;
-    --gtn: #6fbf8a;
-    --gtnbg: #131f18;
-    --red: #e5735f;
-    --redbg: #211512;
-    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  }
+  /* This page is a transcription of page 1 of pdf/paperweight.pdf, not a redesign of it.
+     The PDF page is the artifact: a title, four short paragraphs, then a form with a
+     prompt, two buttons and three output boxes. The order, the labels and the words all
+     match, so the two read as the same document rather than two interpretations of one
+     idea. */
 
-  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
 
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font: 400 15px/1.6 var(--mono);
-    -webkit-font-smoothing: antialiased;
+    padding: 40px 24px 72px;
+    background: #f2f1ee;
+    color: #111;
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
 
-  main { max-width: 980px; margin: 0 auto; padding: 56px 28px 88px; }
-
-  /* ---------- header ---------- */
-
-  .head { border-bottom: 1px solid var(--line2); padding-bottom: 28px; margin-bottom: 32px; }
-
-  .meta-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 18px;
-    font-size: 11px;
-    letter-spacing: .07em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-bottom: 22px;
+  .sheet {
+    max-width: 720px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid #d8d6d1;
+    padding: 48px 52px 44px;
   }
-
-  .meta-row span:first-child { color: var(--amber); }
 
   h1 {
-    font: 500 34px/1.24 var(--mono);
-    letter-spacing: -.02em;
-    margin: 0 0 18px;
-    color: #f2f4f6;
-    text-wrap: balance;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin: 0 0 22px;
   }
 
-  .num { color: var(--amber); font-weight: 700; }
+  p { margin: 0 0 15px; max-width: 64ch; }
 
-  .lede {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.75;
-    color: var(--mid);
-    max-width: 92ch;
+  .muted { color: #3d3d3d; }
+
+  .spec { margin: 0 0 4px; font-size: 13.5px; color: #333; }
+
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    margin: 26px 0 5px;
   }
 
-  /* ---------- spec tables ---------- */
-
-  h2 {
-    font: 600 11px/1 var(--mono);
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin: 40px 0 14px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--line);
+  textarea, input[type="text"] {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    font: 14px/1.5 inherit;
+    color: #111;
+    background: #fff;
+    border: 1px solid #9a9791;
+    border-radius: 0;
+    padding: 7px 9px;
   }
 
-  .spec { width: 100%; border-collapse: collapse; font-size: 13px; }
+  textarea { resize: vertical; }
 
-  .spec th {
-    text-align: left;
-    vertical-align: top;
-    font-weight: 400;
-    color: var(--dim);
-    padding: 7px 20px 7px 0;
-    width: 128px;
-    white-space: nowrap;
-    border-bottom: 1px solid var(--line);
+  textarea:focus, input[type="text"]:focus {
+    outline: 2px solid #1c4fd8;
+    outline-offset: -1px;
+    border-color: #1c4fd8;
   }
 
-  .spec td {
-    padding: 7px 0;
-    color: var(--mid);
-    border-bottom: 1px solid var(--line);
+  #prompt { height: 62px; }
+
+  /* Prompt and its two buttons sit side by side, as they do in the PDF. */
+  .prompt-row { display: flex; gap: 12px; align-items: stretch; }
+  .prompt-row #prompt { flex: 1 1 auto; min-width: 0; }
+
+  .btns { display: flex; flex-direction: column; gap: 8px; flex: 0 0 92px; }
+
+  .btns button {
+    flex: 1 1 0;
+    min-height: 27px;
+    font: 700 13px/1 inherit;
+    color: #fff;
+    border: 0;
+    border-radius: 0;
+    padding: 0 8px;
+    cursor: pointer;
+  }
+
+  .btns button[data-mode="ask"] { background: #1c4fd8; }
+  .btns button[data-mode="ask"]:hover { background: #1741b4; }
+  .btns button[data-mode="plain"] { background: #6b6f78; }
+  .btns button[data-mode="plain"]:hover { background: #585c64; }
+  .btns button:disabled { opacity: .5; cursor: default; }
+  .btns button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+  #output { height: 118px; }
+
+  #cited-source {
+    height: 84px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  #diag {
+    height: 27px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+  }
+
+  input.err, textarea.err { border-color: #b3261e; outline-color: #b3261e; }
+
+  .note {
+    margin: 30px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid #d8d6d1;
+    font-size: 12px;
+    color: #555;
     line-height: 1.6;
   }
 
-  .spec tr:last-child th, .spec tr:last-child td { border-bottom: 0; }
+  .note code { font-size: 11.5px; }
 
-  .spec a { color: var(--mid); text-decoration: none; border-bottom: 1px solid var(--line2); }
-  .spec a:hover { color: var(--amber); border-bottom-color: var(--amber-dim); }
+  .dl { margin-top: 8px; font-size: 12px; color: #555; }
+  .dl a { color: #1c4fd8; }
 
-  .limits-tbl th { color: var(--dim); }
-
-  .tight { font-size: 13px; line-height: 1.75; color: var(--mid); margin: 0 0 20px; max-width: 92ch; }
-
-  /* ---------- the run ---------- */
-
-  .run { margin-top: 20px; }
-
-  .run-label {
-    display: block;
-    font-size: 11px;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-bottom: 8px;
-  }
-
-  .field { position: relative; }
-
-  #q {
-    width: 100%;
-    font: 400 14px/1.5 var(--mono);
-    padding: 13px 52px 13px 14px;
-    background: var(--panel);
-    color: var(--fg);
-    border: 1px solid var(--line2);
-    border-radius: 6px;
-    transition: border-color .12s ease;
-  }
-
-  #q::placeholder { color: var(--dim); }
-  #q:focus { outline: none; border-color: var(--amber-dim); }
-
-  #go {
-    position: absolute;
-    top: 50%; right: 6px;
-    transform: translateY(-50%);
-    width: 34px; height: 34px;
-    display: flex; align-items: center; justify-content: center;
-    padding: 0;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: var(--dim);
-    cursor: pointer;
-    transition: color .12s ease, background-color .12s ease;
-  }
-
-  #go:hover:not(:disabled) { color: var(--amber); background: rgba(224,164,88,.1); }
-  #go:disabled { opacity: .4; cursor: default; }
-  #go:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-  #go svg { width: 17px; height: 17px; display: block; }
-
-  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-
-  .examples button {
-    font: 400 12px/1 var(--mono);
-    padding: 7px 10px;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: transparent;
-    color: var(--dim);
-    cursor: pointer;
-    transition: color .12s ease, border-color .12s ease;
-  }
-
-  .examples button:hover { color: var(--amber); border-color: var(--amber-dim); }
-  .examples button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-
-  /* ---------- result ---------- */
-
-  .result { margin-top: 20px; }
-
-  .quote {
-    border-left: 2px solid var(--gtn);
-    background: var(--gtnbg);
-    padding: 14px 16px;
-    border-radius: 0 6px 6px 0;
-    margin-bottom: 12px;
-  }
-
-  .quote .from {
-    font-size: 10px;
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: var(--gtn);
-    margin-bottom: 8px;
-  }
-
-  .quote .from span { color: var(--mid); text-transform: none; letter-spacing: 0; }
-  .quote .text { font-size: 14px; line-height: 1.7; color: #d3d8dd; }
-
-  .cont {
-    font-size: 13px;
-    line-height: 1.7;
-    color: var(--mid);
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel);
-  }
-
-  .cont .lab {
-    display: block;
-    font-size: 10px;
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-bottom: 6px;
-  }
-
-  .cont .words { color: var(--fg); }
-
-  .caret {
-    display: inline-block;
-    width: 6px; height: 1em;
-    margin-left: 1px;
-    vertical-align: -.14em;
-    background: var(--amber);
-    animation: blink 1s steps(2, start) infinite;
-  }
-
-  @keyframes blink { to { visibility: hidden; } }
-
-  .refused {
-    border: 1px solid var(--red);
-    border-left-width: 3px;
-    background: var(--redbg);
-    border-radius: 0 6px 6px 0;
-    padding: 14px 16px;
-  }
-
-  .refused .stamp {
-    display: inline-block;
-    font-size: 10px;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: #1a0d0b;
-    background: var(--red);
-    padding: 3px 7px;
-    border-radius: 3px;
-    margin-bottom: 10px;
-    font-weight: 700;
-  }
-
-  .refused .why { font-size: 13px; color: #f0cdc6; margin: 0 0 6px; }
-  .refused .why b { color: var(--red); }
-  .refused .sub { font-size: 12px; color: #b8918a; margin: 0; }
-
-  .meta {
-    margin-top: 12px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px 18px;
-    font-size: 11px;
-    color: var(--dim);
-  }
-
-  .meta b { color: var(--mid); font-weight: 500; }
-
-  .aside {
-    margin: 14px 0 0;
-    font-size: 12px;
-    line-height: 1.7;
-    color: var(--dim);
-    max-width: 92ch;
-  }
-
-  .aside b { color: var(--mid); font-weight: 600; }
-
-  /* ---------- footer ---------- */
-
-  footer {
-    margin-top: 48px;
-    padding-top: 18px;
-    border-top: 1px solid var(--line2);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 20px;
-    font-size: 12px;
-    color: var(--dim);
-  }
-
-  footer a { color: var(--mid); text-decoration: none; border-bottom: 1px solid var(--line2); }
-  footer a:hover { color: var(--amber); border-bottom-color: var(--amber-dim); }
-  footer a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-  .foot-note { margin-left: auto; }
-
-  @media (max-width: 620px) {
-    main { padding: 32px 16px 56px; }
+  @media (max-width: 600px) {
+    body { padding: 0; background: #fff; }
+    .sheet { max-width: none; border: 0; padding: 26px 18px 32px; }
     h1 { font-size: 23px; }
-    .lede, .tight { font-size: 13px; }
-    .spec th { width: 100%; display: block; padding-bottom: 2px; border-bottom: 0; }
-    .spec td { display: block; padding-top: 0; }
-    .spec tr { display: block; border-bottom: 1px solid var(--line); padding: 8px 0; }
-    .spec tr:last-child { border-bottom: 0; }
-    .foot-note { margin-left: 0; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .caret { animation: none; }
+    .prompt-row { flex-direction: column; gap: 10px; }
+    .btns { flex-direction: row; flex: 0 0 auto; }
+    .btns button { min-height: 40px; }
   }
 </style>
 </head>
 <body>
-<main>
+<main class="sheet">
 
-  <header class="head">
-    <div class="meta-row">
-      <span>paperweight</span>
-      <span>language model in a PDF</span>
-      <span>28errors/paperweight</span>
-      <span id="build">int8</span>
-    </div>
-    <h1>A <b class="num">552,480</b>-parameter language model<br>
-        compiled into the pages of a PDF</h1>
-    <p class="lede">
-      Weights are quantised to int8 and printed as base64 across 86 pages. The forward pass,
-      the tokeniser and a BM25 index are embedded as one ES5 script stream attached to the
-      document open action. The model runs in the reader, offline, with no build step,
-      no runtime dependency and no network call in the file.
-    </p>
-  </header>
+  <h1>Paperweight</h1>
 
-  <table class="spec">
-    <tr><th>parameters</th><td>552,480 · int8 · 587,463 bytes over 38 tensors</td></tr>
-    <tr><th>architecture</th><td>3 layers · 6 heads · d_model 96 · ctx 256 · vocab 2,004</td></tr>
-    <tr><th>trained on</th><td>190,000 TinyStories, 42.5M tokens, split by story, 1,600 steps on CPU</td></tr>
-    <tr><th>held out</th><td>18.09 perplexity · 38.5% top-1 · bigram floor 38.51 on the same slice</td></tr>
-    <tr><th>port parity</th><td>6.34e-06 max abs logit diff vs PyTorch, 8 prompts, 0 failures</td></tr>
-    <tr><th>artifact</th><td>8,090 pages · 9,229,016 bytes · 86 weight pages · 8,000 printed stories</td></tr>
-    <tr><th>verification</th><td>12/12 structural checks · 8/8 offline checks · 0 network or filesystem calls</td></tr>
-    <tr><th>source</th><td><a href="https://github.com/28errors/paperweight">github.com/28errors/paperweight</a> · <a href="https://github.com/28errors/paperweight/blob/master/RESULTS.md">every number with its command</a></td></tr>
-  </table>
+  <p>A language model whose weights are printed in this document.</p>
 
-  <h2>retrieval gate</h2>
-  <p class="tight">
-    The answer is never generated. BM25 scores 420 passages printed in the document and the
-    top one is quoted verbatim with its story, paragraph and page number. A passage needs to
-    clear the score floor and match at least two distinctive query terms, or the page refuses
-    and issues no citation. The model is only asked to continue the passage afterwards.
+  <p class="muted">
+    The text field below autocompletes what you type. It is not calling a server: the
+    weights on the following pages are decoded by JavaScript embedded in this same PDF,
+    quantised int8, and run through a transformer forward pass inside your PDF reader.
   </p>
 
-  <div class="run">
-    <label class="run-label" for="q">query the printed corpus</label>
-    <div class="field">
-      <input id="q" type="text" value="little girl named lily" autocomplete="off"
-             spellcheck="false" aria-label="Query the printed corpus">
-      <button id="go" type="button" aria-label="Run query">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="4" y1="12" x2="19" y2="12"></line>
-          <polyline points="13 6 19 12 13 18"></polyline>
-        </svg>
-      </button>
+  <p class="muted">
+    Ask finds the passage in this document that answers your question and cites it.
+    Plain just continues your text with no grounding, for comparison.
+  </p>
+
+  <p class="muted">
+    Open this file in Chrome, Firefox or Edge. It runs offline: nothing here talks to a
+    server, and nothing needs installing.
+  </p>
+
+  <p class="spec" id="spec">Embedded weights: 8,514 rows of base64, 764 KiB</p>
+
+  <label class="field-label" for="prompt">Prompt</label>
+  <div class="prompt-row">
+    <input id="prompt" type="text" value="alice was" autocomplete="off" spellcheck="false"
+           title="Type a few words, e.g. 'alice was'">
+    <div class="btns">
+      <button type="button" data-mode="ask">Ask</button>
+      <button type="button" data-mode="plain">Plain</button>
     </div>
-    <div class="examples">
-      <button type="button" data-q="the raven and the magpie">a fable</button>
-      <button type="button" data-q="the dog wanted to play">the dog</button>
-      <button type="button" data-q="who won the 2018 world cup">off-topic, expect refusal</button>
-    </div>
-    <div class="result" id="result"></div>
   </div>
 
-  <h2>limits, measured</h2>
-  <table class="spec limits-tbl">
-    <tr><th>scale</th><td>552,480 parameters. GPT-2 is 124M. This is a demonstration of packaging, not capability.</td></tr>
-    <tr><th>context</th><td>256 tokens, about 250 words. Extending it needs more data, not a prompt trick.</td></tr>
-    <tr><th>vocabulary</th><td>2,004 words. 7.38% of held-out tokens are unknown and render as blocks.</td></tr>
-    <tr><th>scope</th><td>It cannot read a question. It continues text it is handed.</td></tr>
-    <tr><th>quantisation</th><td>Not free. 5/8 prompts match float32 at greedy, 2/8 at temperature 0.9, diverging near word 12.</td></tr>
-    <tr><th>unfixed</th><td>eval/generate.py and eval/quality.py still char-tokenise prompts, so their output is meaningless on this vocab.</td></tr>
-  </table>
+  <label class="field-label" for="output">Completion</label>
+  <textarea id="output" readonly aria-live="polite"></textarea>
 
-  <h2>how it was built</h2>
-  <table class="spec">
-    <tr><th>corpus error</th><td>41 mixed Gutenberg novels gave 86.3 perplexity and word salad. Same architecture on TinyStories gave 18.09 with fewer parameters. Depth and context changes were tried first and both were wrong.</td></tr>
-    <tr><th>split error</th><td>First holdout was the last 10% of the training book, which cannot fail. Reported 4.50 perplexity from a leaking split. Rebuilt split by document and the number got worse.</td></tr>
-    <tr><th>open-action bug</th><td>A bare stream at /AA/Open instead of a typed /S /JavaScript action opens perfectly and runs nothing. Caught only by executing the script extracted from the built file.</td></tr>
-    <tr><th>quantiser bug</th><td>One scale per tensor crushed small rows toward zero. One scale per row cut drift to 0.15 for about 5KB of scale table.</td></tr>
-  </table>
+  <label class="field-label" for="cited-source">Cited source</label>
+  <textarea id="cited-source" readonly></textarea>
 
-  <footer>
-    <a href="https://github.com/28errors/paperweight">source</a>
-    <a href="paperweight.pdf">paperweight.pdf</a>
-    <a href="https://github.com/28errors/paperweight/blob/master/RESULTS.md">results</a>
-    <a href="https://github.com/28errors/paperweight/blob/master/docs/ARCHITECTURE.md">architecture</a>
-    <span class="foot-note">runs offline · no server · no key</span>
-  </footer>
+  <label class="field-label" for="diag">Diagnostics</label>
+  <input id="diag" type="text" readonly value="Not run">
+
+  <p class="note">
+    Weights are int8, symmetric, quantised per row. The scale table and the token
+    vocabulary are embedded in this file. Kernel: <code id="kernel-size">19,461</code>
+    bytes of ES5 JavaScript.
+  </p>
+
+  <p class="dl">
+    <a href="paperweight.pdf">paperweight.pdf</a> &middot; the same page, with every
+    page of weights and stories behind it.
+  </p>
 
 </main>
 
@@ -406,207 +201,135 @@
 <script src="grounded.js"></script>
 <script src="retrieval_index.js"></script>
 <script>
-(function () {
-  'use strict';
+/* The three calls the PDF's own script makes, in the same order, against the same
+   globals. If the PDF works, this works, because there is no second implementation to
+   drift out of step.
 
-  var engine = null, ret = null, rag = null, busy = false;
+     ppwInit()  PPW.buildEngine(PPW_B64) / PPW_RET.build(PPW_IDX) / PPW_ASK.build(...)
+     ppwAsk()   PPWASK.ask(prompt) writes answer, citation, diagnostics
+     ppwGo()    PPWENGINE.generate(prompt, 42, 0.8, 8) writes the continuation
+*/
+(function () {
+  var ENGINE = null, RET = null, ASK = null;
+  var MAX_NEW = 42;
   var PAGE_MAP = {};
 
-  /* Grounded answers want a lower temperature than free continuation. Measured in
-     eval/tune_grounded.js: 0.5 gives the highest overlap with the cited passage. */
-  var TEMP = 0.5, TOPK = 8, NTOK = 42;
+  var out = document.getElementById('output');
+  var cited = document.getElementById('cited-source');
+  var diag = document.getElementById('diag');
+  var prompt = document.getElementById('prompt');
+  var buttons = document.querySelectorAll('.btns button');
 
-  var qEl = document.getElementById('q');
-  var goBtn = document.getElementById('go');
-  var result = document.getElementById('result');
-
-  function esc(s) {
-    return String(s).replace(/[&<>]/g, function (c) {
-      return c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;';
-    });
+  function setDiag(msg, bad) {
+    diag.value = String(msg);
+    diag.className = bad ? 'err' : '';
   }
 
   function init() {
     try {
-      engine = PPW.buildEngine(PPW_B64);
-      ret = PPW_RET.build(PPW_IDX);
-      rag = PPW_RAG.build(engine, ret, { maxNew: NTOK, temperature: TEMP, topK: TOPK });
-      if (PPW_META && PPW_META.blob_bytes) {
-        document.getElementById('build').textContent =
-          PPW_META.n_params.toLocaleString('en-US') + ' parameters · int8 · ' +
-          Math.round(PPW_META.blob_bytes / 1024) + ' KiB of weights';
-      }
-      loadPages();
+      ENGINE = PPW.buildEngine(PPW_B64);
+      RET = PPW_RET.build(PPW_IDX);
+      ASK = PPW_ASK.build(ENGINE, RET, { maxNew: MAX_NEW });
+      setDiag('ready  vocab=' + ENGINE.vocab.length +
+              '  d_model=' + ENGINE.cfg.dModel +
+              '  layers=' + ENGINE.cfg.nLayer +
+              '  ctx=' + ENGINE.cfg.ctx +
+              '  tensors=' + ENGINE.weights_loaded);
     } catch (e) {
-      result.innerHTML = '<div class="refused"><span class="stamp">failed</span>' +
-        '<p class="why">' + esc(e.message) + '</p></div>';
-      goBtn.disabled = true;
+      setDiag('init: ' + (e && e.message ? e.message : e), true);
     }
   }
 
-  /* Story to PDF page, written by the PDF build. Without it a citation cannot name a page
-     you can turn to, which is the whole point, so it is fetched once and used if present. */
-  function loadPages() {
-    var x = new XMLHttpRequest();
-    x.open('GET', 'page_map.json', true);
-    x.onload = function () {
-      if (x.status === 200) { try { PAGE_MAP = JSON.parse(x.responseText); } catch (e) {} }
-    };
-    x.send();
+  function busy(on) {
+    for (var i = 0; i < buttons.length; i++) buttons[i].disabled = on;
   }
 
   function ask() {
-    if (busy || !rag) return;
-    var question = (qEl.value || '').trim();
-    if (!question) { qEl.focus(); return; }
-
-    busy = true;
-    goBtn.disabled = true;
-
-    setTimeout(function () {
-      var t0 = now(), res;
-      try {
-        res = rag.ask(question);
-      } catch (e) {
-        result.innerHTML = '<div class="refused"><span class="stamp">failed</span>' +
-          '<p class="why">' + esc(e.message) + '</p></div>';
-        busy = false; goBtn.disabled = false;
-        return;
+    if (!ASK) { setDiag('engine not initialised', true); return; }
+    busy(true);
+    var t0 = now();
+    try {
+      var r = ASK.ask(prompt.value || '');
+      var dt = Math.round(now() - t0);
+      if (r.answered) {
+        var page = PAGE_MAP[r.citation.book];
+        out.value = r.answer;
+        cited.value = r.citation.book + ' \u00b7 para ' + r.citation.para +
+          (page ? ' \u00b7 page ' + page : '') +
+          '\n(bm25 ' + r.citation.score + ')\n\n' + r.citation.text;
+        setDiag('cited  tokens=' + r.tokens + '  candidates=' + r.candidates + '  ms=' + dt);
+      } else {
+        out.value = 'I could not find this in the document. ' + (r.reason || '') + '.';
+        cited.value = '(nothing cited)';
+        setDiag('abstained  candidates=' + r.candidates + '  ms=' + dt);
       }
-      var ms = Math.round(now() - t0);
-
-      /* Refusal gets the loudest treatment on the page, because it is the feature. */
-      if (!res.answered) {
-        var reason = (res.reason || '').replace(/^the document/i, 'The document');
-        result.innerHTML =
-          '<div class="refused">' +
-            '<span class="stamp">Refused</span>' +
-            '<p class="why"><b>Not in this document.</b> ' + esc(reason) + '.</p>' +
-            '<p class="sub">The model did not answer and no citation was issued. ' +
-              'There is nothing here for it to invent from.</p>' +
-          '</div>';
-        busy = false; goBtn.disabled = false;
-        return;
-      }
-
-      var c = res.citation;
-      var page = PAGE_MAP[c.book] ? 'page ' + PAGE_MAP[c.book] : 'unpaged';
-
-      /* Two facts worth stating on every successful run: how many content terms the
-         continuation actually shares with the cited passage, and how much of the answer
-         is quoted rather than generated. The first is computed, not asserted. */
-      var trace = continuationOverlap(c.text, res.answer);
-
-      result.innerHTML =
-        '<div class="quote">' +
-          '<div class="from">answer · quoted verbatim from the document ' +
-            '<span>' + esc(c.book) + ' · para ' + c.para + ' · ' + esc(page) + '</span>' +
-          '</div>' +
-          '<div class="text">' + esc(c.text) + '</div>' +
-        '</div>' +
-        '<div class="cont"><span class="lab">conditioned continuation · generated, not quoted</span>' +
-          '<span class="words" id="cw"></span><span class="caret" id="caret"></span>' +
-        '</div>' +
-        '<div class="meta">' +
-          '<span>retrieval <b>bm25 ' + c.score + '</b></span>' +
-          '<span><b>' + res.candidates + '</b> candidates</span>' +
-          '<span><b>' + res.tokens + '</b> tokens</span>' +
-          '<span><b>' + ms + '</b> ms</span>' +
-          '<span>overlap <b>' + trace.share + '%</b> of content terms</span>' +
-        '</div>' +
-        '<p class="aside">' +
-          'The quotation is the answer and it cannot be wrong: it is copied out of the page ' +
-          'named above. The sentence underneath is the model itself, and it is short, ' +
-          'repetitive and sometimes ungrammatical, which is the accurate output of 552,480 ' +
-          'parameters. It is here to show the forward pass running, not to answer anything. ' +
-          'Any claim about this project should rest on the retrieval, the packaging and the ' +
-          'verification, never on that sentence.' +
-        '</p>';      typeOut(res.answer);
-
-      busy = false; goBtn.disabled = false;
-    }, 20);
+    } catch (e) {
+      setDiag('ask: ' + (e && e.message ? e.message : e), true);
+    }
+    busy(false);
   }
 
-  /* How much of the continuation is actually drawn from the cited passage. Compares
-     content words only, since function words prove nothing, and reports a share so the
-     page can state a measured number instead of a claim. */
-  function continuationOverlap(passage, answer) {
-    var stop = ('the a an and or but if then so of to in on at for with was were is are be ' +
-      'been being he she it they them his her their him you i we me my our your this that ' +
-      'these those as not no do does did had has have will would can could there here when ' +
-      'what who why how all one two very just said').split(' ');
-    var skip = {};
-    for (var i = 0; i < stop.length; i++) skip[stop[i]] = 1;
-    var toks = function (t) {
-      return (String(t).toLowerCase().match(/[a-z0-9]+/g) || []).filter(function (w) {
-        return !skip[w];
-      });
-    };
-    var inPassage = {};
-    var pw = toks(passage);
-    for (var j = 0; j < pw.length; j++) inPassage[pw[j]] = 1;
-    var aw = toks(answer);
-    var seen = {}, hit = 0;
-    for (var k = 0; k < aw.length; k++) {
-      if (inPassage[aw[k]] && !seen[aw[k]]) { seen[aw[k]] = 1; hit++; }
+  function plain() {
+    if (!ENGINE) { setDiag('engine not initialised', true); return; }
+    busy(true);
+    var t0 = now();
+    try {
+      var r = ENGINE.generate(prompt.value || '', MAX_NEW, 0.8, 8);
+      var dt = Math.round(now() - t0);
+      out.value = r.text;
+      cited.value = '(not grounded, no citation)';
+      setDiag('tokens=' + r.tokens + '  ctx=' + ENGINE.cfg.ctx +
+              '  d_model=' + ENGINE.cfg.dModel + '  layers=' + ENGINE.cfg.nLayer +
+              '  ms=' + dt);
+    } catch (e) {
+      setDiag('plain: ' + (e && e.message ? e.message : e), true);
     }
-    var uniq = Object.keys(seen).length ? aw.filter(function (w, idx) {
-      return aw.indexOf(w) === idx;
-    }).length : 0;
-    return { hit: hit, share: uniq ? Math.round(hit / uniq * 100) : 0 };
-  }
-
-  /* Reveal in a few steps, then force completion on a deadline. Chrome throttles timers in
-     background tabs, and a stuck half-sentence with the button disabled looks like a bug. */
-  function typeOut(text) {
-    var el = document.getElementById('cw');
-    var words = (text || '').split(' ');
-    var i = 0, step = Math.max(1, Math.ceil(words.length / 8)), done = false;
-
-    function finish() {
-      if (done) return;
-      done = true;
-      clearInterval(timer);
-      clearTimeout(deadline);
-      el.textContent = words.join(' ');
-      var c = document.getElementById('caret');
-      if (c) c.remove();
-    }
-
-    var timer = setInterval(function () {
-      if (i >= words.length) { finish(); return; }
-      el.textContent = words.slice(0, i + step).join(' ');
-      i += step;
-    }, 70);
-    var deadline = setTimeout(finish, 1600);
+    busy(false);
   }
 
   function now() {
     return (window.performance && performance.now) ? performance.now() : Date.now();
   }
 
-  goBtn.addEventListener('click', ask);
-  qEl.addEventListener('keydown', function (e) {
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function () {
+      if (this.getAttribute('data-mode') === 'ask') { ask(); } else { plain(); }
+    });
+  }
+
+  prompt.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); ask(); }
   });
 
-  /* Chips only fill the input. Firing the query on click meant a stray tap showed a
-     refusal before the reader had decided to ask anything. Pressing Ask is now the only
-     thing that runs a request, so the refusal you see is one you asked for. */
-  var ex = document.querySelectorAll('.examples button');
-  for (var i = 0; i < ex.length; i++) {
-    ex[i].addEventListener('click', function () {
-      qEl.value = this.getAttribute('data-q');
-      qEl.focus();
-      qEl.setSelectionRange(qEl.value.length, qEl.value.length);
-      result.innerHTML = '';
-    });
+  /* A story id alone is not a citation. The page number comes from the map the build
+     writes, so the passage can be turned to in the actual artifact. */
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'page_map.json', true);
+    x.onload = function () {
+      if (x.status === 200) { try { PAGE_MAP = JSON.parse(x.responseText); } catch (e) {} }
+    };
+    x.send();
+  } catch (e) {}
+
+  /* Both figures below describe the file this page is serving, so neither is typed in. */
+  if (typeof PPW_B64 === 'string') {
+    var rows = Math.round(PPW_B64.length / 92);
+    var specEl = document.getElementById('spec');
+    if (window.PPW_META && PPW_META.blob_bytes) {
+      specEl.textContent =
+        'Embedded weights: ' + Math.round(PPW_META.blob_bytes / 1024).toLocaleString('en-US') +
+        ' KiB int8, ' + PPW_META.n_params.toLocaleString('en-US') + ' parameters';
+    } else {
+      specEl.textContent =
+        'Embedded weights: ' + rows.toLocaleString('en-US') + ' rows of base64, ' +
+        Math.round(PPW_B64.length / 1024).toLocaleString('en-US') + ' KiB';
+    }
   }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else { init(); }
-
 })();
 </script>
 </body>
