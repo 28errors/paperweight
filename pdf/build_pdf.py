@@ -233,7 +233,7 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
     contents_y = h - tm - 14 * mm
     for i, part in enumerate(full_text, 1):
         chars = len(part["text"])
-        c.drawString(lm, contents_y, f"{i}.  pg{part['book']}  ({chars:,} characters)")
+        c.drawString(lm, contents_y, f"{i}.  {part['book']}  ({chars:,} characters)")
         contents_y -= 6 * mm
         if contents_y < 30 * mm:
             break
@@ -242,11 +242,19 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
                  "Every word below is text this model was trained on. Any continuation it "
                  "writes can be checked against it.")
 
+    # Where each story starts, so the demo can cite a page a reader can turn to. Without
+    # this a citation names a story the reader cannot find in a 8,000-page document, which
+    # is the difference between a verifiable claim and a plausible one.
+    page_map: dict[str, int] = {}
+
     for part in full_text:
         c.showPage()
         page_no += 1
+        page_map[part["book"]] = page_no
         c.setFont("Helvetica-Bold", 12)
-        c.drawString(lm, h - tm, f"pg{part['book']}")
+        # The story id already carries its own namespace ("story000035"), so prefixing it
+        # with 'pg' produced "pgstory000035". Gutenberg ids were bare numbers.
+        c.drawString(lm, h - tm, part["book"])
         yy = h - tm - 10 * mm
 
         # Paragraphs, wrapped to the page. One prose column, monospace so a quoted line can
@@ -365,7 +373,7 @@ ppwInit();
 
     return {"pdf": str(out), "pages": page_no - 1, "b64_rows": len(rows),
             "b64_bytes": len(b64), "kernel_bytes": len(kjs),
-            "pdf_bytes": out.stat().st_size}
+            "pdf_bytes": out.stat().st_size, "page_map": page_map}
 
 
 def main() -> None:

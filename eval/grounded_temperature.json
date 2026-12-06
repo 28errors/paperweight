@@ -1,0 +1,29 @@
+{
+ "questions": 6,
+ "results": [
+  {
+   "temperature": 0.3,
+   "answered": 5,
+   "mean_overlap": 0.1053,
+   "longest_echo_words": 0
+  },
+  {
+   "temperature": 0.5,
+   "answered": 5,
+   "mean_overlap": 0.1714,
+   "longest_echo_words": 0
+  },
+  {
+   "temperature": 0.7,
+   "answered": 5,
+   "mean_overlap": 0.0588,
+   "longest_echo_words": 0
+  },
+  {
+   "temperature": 0.9,
+   "answered": 5,
+   "mean_overlap": 0.1277,
+   "longest_echo_words": 0
+  }
+ ]
+}
