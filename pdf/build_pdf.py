@@ -50,17 +50,39 @@ def add_button(pdf, rect, page_w, page_h, max_new: int, name: str = "go",
         S=pikepdf.Name("/JavaScript"),
         JS=pdf.make_stream(f"{call}({max_new});".encode("utf-8")),
     )
+
+    # Build a real appearance stream. Without /AP a viewer has nothing to draw and the
+    # widget is invisible or inert; Acrobat used to fall back to /MK and render something,
+    # browsers do not. This was why the buttons did nothing outside Adobe.
+    label_w = len(label) * 5.4
+    tx = max(6.0, (w_ - label_w) / 2.0)
+    ty = max(4.0, (h_ - 8.0) / 2.0)
+    ap_src = (
+        f"q 0.864 0.643 0.345 rg 0 0 {w_:.2f} {h_:.2f} re f Q "
+        f"q 0.08 0.07 0.05 rg BT /Helv 9 Tf {tx:.2f} {ty:.2f} Td ({label}) Tj ET Q"
+    )
+
     widget = pdf.make_indirect(pikepdf.Dictionary(
         Type=pikepdf.Name("/Annot"),
         Subtype=pikepdf.Name("/Widget"),
         FT=pikepdf.Name("/Btn"),
+        # Bit 17 of /Ff is Pushbutton. Without it the field is a checkbox with no on
+        # state, and a click does not fire /A in viewers that honour the flag.
+        Ff=1 << 16,
         F=4,                               # /Print
         T=pikepdf.String(name),
         TU=pikepdf.String(label),
         Rect=pikepdf.Array([x, y, x + w_, y + h_]),
         P=pdf.pages[0].obj,
         A=action,
-        MK=pikepdf.Dictionary(CA=pikepdf.String(label)),
+        DA=pikepdf.String("/Helv 9 Tf 0.08 0.07 0.05 rg"),
+        MK=pikepdf.Dictionary(
+            CA=pikepdf.String(label),
+            BG=pikepdf.Array([0.864, 0.643, 0.345]),
+        ),
+        AP=pikepdf.Dictionary(
+            N=pdf.make_stream(ap_src.encode("utf-8")),
+        ),
     ))
     page = pdf.pages[0]
     if "/Annots" not in page.obj:
@@ -70,8 +92,18 @@ def add_button(pdf, rect, page_w, page_h, max_new: int, name: str = "go",
     # only reachable through a page's /Annots, and Acrobat follows the AcroForm
     # tree when it decides what to render and what to run actions for.
     if "/AcroForm" not in pdf.Root:
+        # /DR must carry the font the button /DA references, or a viewer cannot lay the
+        # label out. /DA on the form sets the default appearance for every field.
+        font = pikepdf.Dictionary(
+            Type=pikepdf.Name("/Font"),
+            Subtype=pikepdf.Name("/Type1"),
+            BaseFont=pikepdf.Name("/Helvetica"),
+        )
         pdf.Root.AcroForm = pdf.make_indirect(pikepdf.Dictionary(
-            Fields=pikepdf.Array([]), DA=pdf.make_stream(b"/Helv 0 Tf 0 g"),
+            Fields=pikepdf.Array([]),
+            DA=pikepdf.String("/Helv 9 Tf 0 g"),
+            DR=pikepdf.Dictionary(Font=pikepdf.Dictionary(Helv=pdf.make_indirect(font))),
+            NeedAppearances=True,
         ))
     pdf.Root.AcroForm.Fields.append(widget)
 
@@ -119,8 +151,8 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
         "Ask finds the passage in this document that answers your question and cites it.",
         "Plain just continues your text with no grounding, for comparison.",
         "",
-        "Requires Acrobat Reader or Acrobat Pro.",
-        "(PDF JavaScript does not run in Chrome, Firefox, or pdf.js).",
+        "Open this file in Chrome, Firefox, Edge or Acrobat. It runs offline:",
+        "nothing here talks to a server, and nothing needs installing.",
         "",
         f"Embedded weights: {len(rows)} rows of base64, {len(b64) // 1024} KiB",
         f"Kernel: {len(kjs)} bytes of ES5 JavaScript",
