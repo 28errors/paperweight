@@ -54,12 +54,19 @@ var PPW_RAG = (function () {
    * a coincidence: any document contains "won" somewhere. */
   var MIN_RARE = 2;
 
-  /* Grounded continuations want a low temperature. The passage already supplies
-   * the content, so sampling wide only makes the model drift away from what it
-   * was given. Measured at 0.35 / 0.5 / 0.7 on three queries: 0.35 stalls into
-   * two-word fragments, 0.7 drifts to "why, then? the", and 0.5 produces complete
-   * turns of dialogue. */
-  var DEFAULT_TEMP = 0.5;
+  /* Grounded continuations want a low temperature when the corpus is heterogeneous:
+   * the passage supplies the content, so sampling wide only drifts. Measured at
+   * 0.35 / 0.5 / 0.7 on three queries against the Gutenberg model: 0.35 stalled into
+   * two-word fragments, 0.7 drifted to "why, then? the", 0.5 produced complete turns.
+   *
+   * That constant does NOT transfer to the TinyStories model, and carrying it over
+   * unmeasured was a real defect: at 0.5 the tiny model produced
+   * "i'm sorry, i'm sorry, i'm sorry" loops. Re-measured with eval/tune_temp.js at
+   * 0.5 / 0.7 / 0.8 / 0.9 / 1.0: 1.0 looped on a 5-word cycle, and 0.9 gave the only
+   * output that read as a story ("she was so excited to explore her garden ... but
+   * suddenly, she heard a loud noise"). So the default is the measured one for the
+   * model that ships, not a value inherited from a different vocabulary. */
+  var DEFAULT_TEMP = 0.9;
 
   function build(engine, retriever, opts) {
     var o = opts || {};

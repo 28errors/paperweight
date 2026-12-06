@@ -1,0 +1,48 @@
+{
+ "file_bytes": 9242080,
+ "pages": 8090,
+ "js_bytes": 1885334,
+ "checks": [
+  {
+   "name": "runs on open (/AA /Open exists)",
+   "pass": true,
+   "detail": "present"
+  },
+  {
+   "name": "open action is /S /JavaScript",
+   "pass": true,
+   "detail": "/S = /JavaScript"
+  },
+  {
+   "name": "script reachable as /JS",
+   "pass": true,
+   "detail": "yes"
+  },
+  {
+   "name": "no network calls in script",
+   "pass": true,
+   "detail": "0 hits"
+  },
+  {
+   "name": "no file system or launch calls",
+   "pass": true,
+   "detail": "0 hits"
+  },
+  {
+   "name": "script embedded, not linked",
+   "pass": true,
+   "detail": "1,885,334 bytes"
+  },
+  {
+   "name": "weight data inside the file",
+   "pass": true,
+   "detail": "2 blob markers in script, 0 on printed pages"
+  },
+  {
+   "name": "form fields the script writes",
+   "pass": true,
+   "detail": "found ['ask', 'cited_source', 'diag', 'output', 'plain', 'prompt']"
+  }
+ ],
+ "all_pass": true
+}

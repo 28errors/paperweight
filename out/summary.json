@@ -1,0 +1,13 @@
+{
+ "passages": 420,
+ "distinct_terms": 1673,
+ "avg_words_per_passage": 39.84,
+ "total_chars": 85961,
+ "stories_printed": 8000,
+ "printed_chars": 7483262,
+ "stories_trained_on": 189958,
+ "books": [
+  "TinyStories"
+ ],
+ "provenance": "all printed stories are from the training split"
+}

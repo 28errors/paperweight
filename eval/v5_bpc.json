@@ -1,0 +1,16 @@
+{
+ "checkpoint": "model.pt",
+ "params": 936480,
+ "val_books": [
+  "98",
+  "74"
+ ],
+ "windows": 1028,
+ "tokens_scored": 263168,
+ "chars_covered": 1149150,
+ "loss_per_token": 4.458,
+ "bits_per_char": 1.4729,
+ "bits_per_char_naive_unk": 1.6107,
+ "unk_share": 0.0568,
+ "note": "bits_per_char uses true source characters, not one char per <unk>"
+}

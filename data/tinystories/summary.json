@@ -1,0 +1,12 @@
+{
+ "source": "roneneldan/TinyStories",
+ "stories_train": 189958,
+ "stories_val": 9997,
+ "vocab_size": 2004,
+ "train_tokens": 42464735,
+ "val_tokens": 2137488,
+ "train_oov_rate": 0.0726,
+ "val_oov_rate": 0.0741,
+ "avg_chars_per_story": 900.7,
+ "split": "by story, no story appears in both"
+}

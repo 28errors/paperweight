@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "train"))
 
 from model import Config, TinyGPT  # noqa: E402
+from prepare_word import tokenise as word_tokenise  # noqa: E402
 
 PROMPTS = [
     "alice was",
@@ -44,8 +45,18 @@ def torch_logits(ckpt: Path, prompt: str, vocab: list[str]):
     model.load_state_dict(state["state"])
     model.eval()
     stoi = {t: i for i, t in enumerate(vocab)}
-    ids = [stoi.get(c, stoi.get("<unk>", 2)) for c in prompt]
-    ids = ids[-cfg.ctx:]
+    unk = stoi.get("<unk>", 2)
+    # Word-level checkpoints must be tokenised with the same scanner the kernel uses.
+    # Char-by-char is only correct for a 41-symbol alphabet; on a 6,004-word vocabulary it
+    # produces a sequence of <unk> and the comparison is meaningless. That bug made every
+    # word-level parity run fail with a huge max_abs_diff and an <unk> argmax on the torch
+    # side, which reads like a kernel fault and is not one.
+    if len(vocab) > 100:
+        tokens = word_tokenise(prompt)
+    else:
+        tokens = list(prompt)
+    ids = [stoi.get(t, unk) for t in tokens]
+    ids = ids[-cfg.ctx:] or [unk]
     with torch.no_grad():
         logits = model(torch.tensor([ids]))[0, -1]
     return ids, logits.numpy()

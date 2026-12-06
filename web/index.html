@@ -36,6 +36,12 @@
   #cite .meta { color:var(--mut); font-size:12px; font-weight:600; letter-spacing:.3px;
                 text-transform:uppercase; margin-bottom:4px; }
   #cite .quote { font:13.5px/1.55 ui-monospace,monospace; }
+  blockquote.passage { margin:0 0 10px; padding:0 0 0 12px; border-left:3px solid var(--acc);
+          font:15px/1.6 Georgia,serif; color:var(--ink); }
+  .gen { padding-top:9px; border-top:1px dashed var(--line); }
+  .gen-label { font-size:10.5px; letter-spacing:.6px; text-transform:uppercase;
+               color:var(--mut); margin-bottom:4px; }
+  .gen-text { font:13.5px/1.55 ui-monospace,monospace; color:var(--mut); }
   #refuse { margin-top:12px; padding:12px 14px; border-left:3px solid var(--warn);
             background:#fffbeb; border-radius:0 6px 6px 0; font-size:13.5px; display:none; }
   #refuse b { color:var(--warn); }
@@ -53,7 +59,7 @@
 <body>
 <div class="wrap">
   <h1>paperweight</h1>
-  <p class="sub">A 744,480-parameter language model <em>and</em> a 420-passage search index, both printed
+  <p class="sub">A 552,480-parameter language model <em>and</em> a 420-passage search index, both printed
   inside <code>paperweight.pdf</code>. This page runs the same ES5 files the PDF embeds.</p>
 
   <div class="tabs">
@@ -172,11 +178,40 @@
         var r = asker.ask(promptEl.value);
         dt = performance.now() - t0;
         if (r.answered) {
-          out.textContent = r.answer;
-          citeQ.textContent = '"' + r.citation.text + '"';
+          /* The cited passage IS the answer. It is the only thing here that was actually
+             retrieved and verified, so it leads. The model's continuation is shown beneath
+             it and labelled, because a 936K model on 6M tokens writes locally plausible
+             words without holding a thought, and putting that first misrepresents what the
+             document actually says. */
+          out.innerHTML = '';
+          var quoted = document.createElement('blockquote');
+          quoted.className = 'passage';
+          quoted.textContent = r.citation.text;
+          out.appendChild(quoted);
+
+          var genWrap = document.createElement('div');
+          genWrap.className = 'gen';
+          var lab = document.createElement('div');
+          lab.className = 'gen-label';
+          lab.textContent = 'the model continues it:';
+          var genText = document.createElement('div');
+          genText.className = 'gen-text';
+          genText.textContent = r.answer;
+          genWrap.appendChild(lab);
+          genWrap.appendChild(genText);
+          out.appendChild(genWrap);
+
+          /* The passage is already shown above as the answer, so this line only records
+             where it came from. Repeating the text twice made it look like two sources. */
+          citeQ.textContent = '';
+          citeQ.style.display = 'none';
           cite.querySelector('.meta').textContent =
-            'Grounded on passage pg' + r.citation.book + ' #' + r.citation.para +
-            ' (bm25 ' + r.citation.score + ')';
+            /* No hardcoded 'pg' prefix: Gutenberg ids are bare numbers but the
+               TinyStories index already carries "story000035", so prepending
+               produced "pgstory000035" in the citation line. */
+            'Cited from ' + r.citation.book + ' paragraph ' + r.citation.para +
+            ' (' + r.tokens + ' tokens generated, bm25 ' + r.citation.score + ')' +
+            '  ·  ' + r.candidates + ' passages matched';
           cite.style.display = 'block';
           tokens = r.tokens;
         } else {

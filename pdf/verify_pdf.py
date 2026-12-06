@@ -22,7 +22,13 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def main() -> None:
-    pdf_path = ROOT / "pdf" / "paperweight.pdf"
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pdf", default=None,
+                    help="pdf to verify; defaults to pdf/paperweight.pdf")
+    args = ap.parse_args()
+    pdf_path = Path(args.pdf) if args.pdf else (ROOT / "pdf" / "paperweight.pdf")
+    print(f"verifying {pdf_path}")
     checks: list[tuple[str, bool, str]] = []
 
     with pikepdf.open(pdf_path) as pdf:
@@ -33,10 +39,28 @@ def main() -> None:
         checks.append(("document actions", has_aa, "/AA present on catalog"))
 
         aa = pdf.Root.get("/AA", {})
-        open_stream = aa.get("/Open") if aa else None
+        open_action = aa.get("/Open") if aa else None
         script = b""
-        if open_stream is not None:
-            script = bytes(open_stream.read_bytes())
+        action_type = None
+        if open_action is not None:
+            try:
+                action_type = str(open_action.get("/S")) if "/S" in open_action else None
+            except Exception:
+                action_type = None
+            if action_type == "/JavaScript":
+                js = open_action.get("/JS")
+                if js is not None:
+                    script = bytes(js.read_bytes())
+            else:
+                # Legacy bare-stream shape. Read it so the other checks still run, but the
+                # action-type check below will fail, which is correct: a reader would ignore
+                # a bare stream at /AA/Open.
+                try:
+                    script = bytes(open_action.read_bytes())
+                except Exception:
+                    script = b""
+        checks.append(("open action typed JavaScript", action_type == "/JavaScript",
+                       f"/S = {action_type}"))
         checks.append(("embedded script", len(script) > 5000,
                        f"{len(script)} bytes of JS in /AA/Open"))
 

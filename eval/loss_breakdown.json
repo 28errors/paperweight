@@ -1,0 +1,8 @@
+{
+ "targets": 263168,
+ "mean_loss": 4.458,
+ "ppl": 86.32,
+ "unk_share_tokens": 0.0568,
+ "unk_share_loss": 0.0299,
+ "loss_excluding_unk": 4.5852
+}

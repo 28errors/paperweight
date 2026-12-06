@@ -1,12 +1,12 @@
 {
  "mode": "int8",
  "dtype": "i1",
- "n_params": 744480,
+ "n_params": 552480,
  "n_tensors": 38,
- "vocab_size": 4004,
- "blob_bytes": 805801,
+ "vocab_size": 2004,
+ "blob_bytes": 587463,
  "cfg": {
-  "vocab_size": 4004,
+  "vocab_size": 2004,
   "n_layer": 3,
   "n_head": 6,
   "d_model": 96,
@@ -14,13 +14,13 @@
   "ffn_mult": 4,
   "dropout": 0.0
  },
- "step": 2000,
- "val_loss": 4.45647714138031,
+ "step": 1600,
+ "val_loss": 2.7155186772346496,
  "tensors": [
   {
    "name": "tok_emb",
    "shape": [
-    4004,
+    2004,
     96
    ]
   },

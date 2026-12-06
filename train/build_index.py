@@ -100,6 +100,21 @@ def main() -> None:
 
     passages = passages[: args.max_passages]
 
+    # The complete, normalised source text of every book the model was trained on, in
+    # reading order. This is what gets printed between the covers: the document is meant to
+    # BE the corpus, so that the model predicting the next token is predicting text the
+    # reader is looking at. Storing it here keeps one source of truth for the PDF.
+    full_parts = []
+    for path in sorted(DATA.glob("pg*.txt")):
+        book = path.stem.replace("pg", "")
+        if book in VAL_BOOKS:
+            continue
+        text = normalise(path.read_text(encoding="utf-8", errors="replace"))
+        if len(text) < 50_000:
+            continue
+        full_parts.append({"book": book, "text": text})
+    full_text = full_parts
+
     # document frequency over the shipped passages only
     df: collections.Counter[str] = collections.Counter()
     for p in passages:
@@ -115,6 +130,11 @@ def main() -> None:
         "avg_words": round(sum(len(p["text"].split()) for p in passages) / len(passages), 2),
     }
     (OUT / "index.json").write_text(json.dumps(index, indent=0), encoding="utf-8")
+
+    # The prose the PDF prints, kept in its own file. It is 27 MB of source text, so it must
+    # not ride along with the retrieval index: that index is loaded by the browser demo on
+    # every page load, and 27 MB of books would make the demo unusable on the web.
+    (OUT / "fulltext.json").write_text(json.dumps(full_text), encoding="utf-8")
 
     summary = {
         "passages": len(passages),

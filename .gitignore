@@ -11,7 +11,14 @@ out/weights_f32.js
 eval/parity_f32.json
 eval/generate_result.json
 data/tokenized_word/*.npy
+data/tinystories/*.npy
 data/pg*.txt
+
+# Build intermediates. The prose is already inside the built PDF, and both of these are
+# regenerated in minutes by train/build_index.py or train/build_index_tiny.py. 36 MB of
+# duplicated text in git buys nothing.
+data/index/fulltext.json
+out/fulltext.json
 README-OLD.md
 docs/README-OLD.md
 

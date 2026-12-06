@@ -3,21 +3,57 @@
  "source": "Project Gutenberg, public domain",
  "split": "by book, no text from a val book appears in train",
  "val_books": [
+  "1250",
+  "1952",
+  "271",
   "74",
   "98"
  ],
- "vocab_size": 4004,
- "total_tokens": 2052807,
- "train_tokens": 1789624,
- "val_tokens": 263183,
- "oov_rate": 0.0771,
+ "vocab_size": 6004,
+ "total_tokens": 6548902,
+ "train_tokens": 6191034,
+ "val_tokens": 357868,
+ "oov_rate": 0.0653,
  "books": [
+  {
+   "book": "1952",
+   "chars": 31228,
+   "used": false
+  },
+  {
+   "book": "1001",
+   "chars": 205906,
+   "tokens": 45717,
+   "used": true,
+   "split": "train"
+  },
   {
    "book": "11",
    "chars": 142655,
    "tokens": 35441,
    "used": true,
    "split": "train"
+  },
+  {
+   "book": "120",
+   "chars": 361492,
+   "tokens": 87356,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "1232",
+   "chars": 281696,
+   "tokens": 56787,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "1250",
+   "chars": 97273,
+   "tokens": 22310,
+   "used": true,
+   "split": "val"
   },
   {
    "book": "1260",
@@ -34,9 +70,107 @@
    "split": "train"
   },
   {
+   "book": "1400",
+   "chars": 989932,
+   "tokens": 231722,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "1513",
+   "chars": 140604,
+   "tokens": 34262,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "158",
+   "chars": 877054,
+   "tokens": 196577,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "159",
+   "chars": 240165,
+   "tokens": 53356,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "16",
+   "chars": 253739,
+   "tokens": 59520,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "160",
+   "chars": 357720,
+   "tokens": 77535,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "16328",
+   "chars": 235374,
+   "tokens": 54104,
+   "used": true,
+   "split": "train"
+  },
+  {
    "book": "1661",
    "chars": 559049,
    "tokens": 128694,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "16643",
+   "chars": 531881,
+   "tokens": 112183,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "174",
+   "chars": 427559,
+   "tokens": 97468,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "205",
+   "chars": 631571,
+   "tokens": 135876,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "219",
+   "chars": 209640,
+   "tokens": 47205,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "244",
+   "chars": 238445,
+   "tokens": 52746,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "2542",
+   "chars": 139520,
+   "tokens": 34170,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "2554",
+   "chars": 1131070,
+   "tokens": 261747,
    "used": true,
    "split": "train"
   },
@@ -55,9 +189,86 @@
    "split": "train"
   },
   {
+   "book": "271",
+   "chars": 302136,
+   "tokens": 72375,
+   "used": true,
+   "split": "val"
+  },
+  {
+   "book": "28054",
+   "chars": 1928134,
+   "tokens": 445855,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "2814",
+   "chars": 367214,
+   "tokens": 83022,
+   "used": true,
+   "split": "train"
+  },
+  {
    "book": "345",
    "chars": 836343,
    "tokens": 195243,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "36",
+   "chars": 336261,
+   "tokens": 70792,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "3600",
+   "chars": 2937443,
+   "tokens": 620652,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "4217",
+   "chars": 459579,
+   "tokens": 98256,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "4300",
+   "chars": 1504982,
+   "tokens": 325371,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "45",
+   "chars": 557952,
+   "tokens": 129686,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "514",
+   "chars": 1002540,
+   "tokens": 233273,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "5200",
+   "chars": 118307,
+   "tokens": 25412,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "541",
+   "chars": 575908,
+   "tokens": 127394,
    "used": true,
    "split": "train"
   },
@@ -67,6 +278,20 @@
    "tokens": 92260,
    "used": true,
    "split": "val"
+  },
+  {
+   "book": "766",
+   "chars": 1925576,
+   "tokens": 455081,
+   "used": true,
+   "split": "train"
+  },
+  {
+   "book": "768",
+   "chars": 642867,
+   "tokens": 148285,
+   "used": true,
+   "split": "train"
   },
   {
    "book": "84",

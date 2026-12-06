@@ -1,0 +1,7 @@
+{
+ "val_trend_last3": 0.0077,
+ "undertrained": false,
+ "loss_first32": 4.561,
+ "loss_last32": 4.5,
+ "context_gain": 0.0611
+}

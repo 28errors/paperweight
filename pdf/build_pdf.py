@@ -23,6 +23,10 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as rl_canvas
 
+# Prose column width for the printed book. 118 monospace characters at 6pt fits A4 with the
+# margins used below; see tools/page_math.py for the page-cost estimate this drives.
+CHARS_PER_LINE = 118
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "pdf"
 
@@ -73,7 +77,7 @@ def add_button(pdf, rect, page_w, page_h, max_new: int, name: str = "go",
 
 
 def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
-          index_json: Path | None = None) -> dict:
+          index_json: Path | None = None, fulltext_json: Path | None = None) -> dict:
     wjs = weights_js.read_text(encoding="utf-8")
     kjs = kernel_js.read_text(encoding="utf-8")
 
@@ -167,7 +171,7 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
     c.drawString(lm, y, "Cited source")
     y -= 4 * mm
     c.acroForm.textfield(
-        name="source", tooltip="The passage the answer was grounded on",
+        name="cited_source", tooltip="The passage the answer was grounded on",
         x=lm, y=y - 24 * mm, width=w - 2 * lm, height=24 * mm,
         borderWidth=1, fontSize=7, value="",
         fieldFlags="multiline",
@@ -205,31 +209,64 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
         if idx + per_page < len(rows):
             c.showPage()
 
-    # ---- passage pages: the searchable corpus, printed ---------------------
-    # The index points at these, so a reader can look up any citation by book and
-    # paragraph number. Without this the citation is unverifiable inside the file.
+    # ---- the book: the corpus itself, printed in full ----------------------
+    # This is the change that makes the artifact honest. The model was trained on these
+    # books, so printing them means a reader can check any completion against the text on
+    # the page. Sampling 70 fragments per novel looked like a random pile and made the model
+    # look arbitrary; a complete book with a table of contents reads like a document.
+    full_text = idx_obj.get("full_text") or []
+    if not full_text:
+        _ft = fulltext_json or (ROOT / "data" / "index" / "fulltext.json")
+        if _ft.exists():
+            full_text = json.loads(_ft.read_text(encoding="utf-8"))
+    if not full_text:
+        # No prose available: fall back to the passages block so a build never silently
+        # produces a PDF with nothing to read in it.
+        full_text = [{"book": "passages", "text": "\n\n".join(
+            f"pg{p['book']} #{p['para']}  {p['text']}" for p in idx_obj["passages"])}]
+
     c.showPage()
-    c.setFont("Helvetica-Bold", 14)
-    c.drawString(lm, h - tm, "Searchable passages")
-    c.setFont("Helvetica", 9)
-    c.drawString(lm, h - tm - 6 * mm,
-                 f"{len(idx_obj['passages'])} passages. Citations read pg<book> #<n>, "
-                 f"which match the numbers below.")
-    yy = h - tm - 14 * mm
-    for i, p in enumerate(idx_obj["passages"]):
-        line = f"pg{p['book']} #{p['para']}  {p['text']}"
-        wrapped = textwrap.wrap(line, width=118)
-        need = len(wrapped) * 4.0 * mm
-        if yy - need < 16 * mm:
-            c.showPage()
-            page_no += 1
-            c.setFont("Courier", 6)
-            yy = h - tm
-        c.setFont("Courier", 6)
-        for wl in wrapped:
-            c.drawString(lm, yy, wl)
-            yy -= 4.0 * mm
-        yy -= 1.2 * mm
+    page_no += 1
+    c.setFont("Helvetica-Bold", 16)
+    c.drawString(lm, h - tm, "Contents")
+    c.setFont("Helvetica", 10)
+    contents_y = h - tm - 14 * mm
+    for i, part in enumerate(full_text, 1):
+        chars = len(part["text"])
+        c.drawString(lm, contents_y, f"{i}.  pg{part['book']}  ({chars:,} characters)")
+        contents_y -= 6 * mm
+        if contents_y < 30 * mm:
+            break
+    c.setFont("Helvetica-Oblique", 8)
+    c.drawString(lm, 24 * mm,
+                 "Every word below is text this model was trained on. Any continuation it "
+                 "writes can be checked against it.")
+
+    for part in full_text:
+        c.showPage()
+        page_no += 1
+        c.setFont("Helvetica-Bold", 12)
+        c.drawString(lm, h - tm, f"pg{part['book']}")
+        yy = h - tm - 10 * mm
+
+        # Paragraphs, wrapped to the page. One prose column, monospace so a quoted line can
+        # be found by column position as well as by word.
+        paras = [p.strip() for p in part["text"].split("\n") if p.strip()]
+        for para in paras:
+            for line in textwrap.wrap(para, width=CHARS_PER_LINE):
+                if yy < 16 * mm:
+                    c.showPage()
+                    page_no += 1
+                    c.setFont("Courier", 6)
+                    yy = h - tm
+                c.setFont("Courier", 6)
+                c.drawString(lm, yy, line)
+                yy -= 4.0 * mm
+            yy -= 1.2 * mm
+            if yy < 16 * mm:
+                c.showPage()
+                page_no += 1
+                yy = h - tm
 
     c.save()
 
@@ -270,13 +307,16 @@ function ppwAsk(n) {{
     var dt = new Date().getTime() - t0;
     if (r.answered) {{
       ppwField('output').value = r.answer;
-      ppwField('source').value = 'pg' + r.citation.book + ' #' + r.citation.para +
+      /* The passage label comes from the index, not from a hardcoded 'pg' prefix.
+         That prefix was Gutenberg-specific: on a TinyStories index those ids are
+         already "story000014", so prepending 'pg' produced "pgstory000014". */
+      ppwField('cited_source').value = r.citation.book + ' #' + r.citation.para +
         '  (bm25 ' + r.citation.score + ')\\n' + r.citation.text;
       ppwField('diag').value = 'cited  tokens=' + r.tokens +
         '  candidates=' + r.candidates + '  ms=' + dt;
     }} else {{
       ppwField('output').value = 'I could not find this in the document. ' + r.reason + '.';
-      ppwField('source').value = '(nothing cited)';
+      ppwField('cited_source').value = '(nothing cited)';
       ppwField('diag').value = 'abstained  candidates=' + r.candidates + '  ms=' + dt;
     }}
   }} catch (e) {{ ppwErr('ask: ' + e); }}
@@ -290,7 +330,7 @@ function ppwGo(n) {{
     var r = PPWENGINE.generate(p, n || PPWMAXNEW || 40, 0.8, 8);
     var dt = new Date().getTime() - t0;
     ppwField('output').value = r.text;
-    ppwField('source').value = '(not grounded, no citation)';
+    ppwField('cited_source').value = '(not grounded, no citation)';
     ppwField('diag').value = 'tokens=' + r.tokens + '  ctx=' +
       PPWENGINE.cfg.ctx + '  d_model=' + PPWENGINE.cfg.dModel +
       '  layers=' + PPWENGINE.cfg.nLayer + '  ms=' + dt;
@@ -303,9 +343,19 @@ ppwInit();
     body = (kjs + "\n" + ret_js + "\n" + ground_js + "\n" +
             idx_js + "\n" + wjs + "\n" + driver)
     with pikepdf.open(out, allow_overwriting_input=True) as pdf:
-        pdf.Root.AA = pdf.make_indirect(
-            pikepdf.Dictionary(Open=pdf.make_stream(body.encode("utf-8")))
-        )
+        # /AA /Open must be an ACTION DICTIONARY, not a bare stream:
+        #     /AA << /Open << /S /JavaScript /JS (script) >> >>
+        # Writing a stream directly at /Open produces a file that opens fine and runs
+        # nothing, because a reader looks for the /S subtype to decide what kind of action
+        # it is. Earlier builds did exactly that and the only reason it went unnoticed is
+        # that the extractor read the raw bytes instead of validating the structure.
+        script_stream = pdf.make_indirect(pdf.make_stream(body.encode("utf-8")))
+        pdf.Root.AA = pdf.make_indirect(pikepdf.Dictionary(
+            Open=pdf.make_indirect(pikepdf.Dictionary(
+                S=pikepdf.Name("/JavaScript"),
+                JS=script_stream,
+            ))
+        ))
         add_button(pdf, btn_rect, w, h, max_new, name="ask", label="Ask",
                    call="ppwAsk")
         add_button(pdf, btn2_rect, w, h, max_new, name="plain", label="Plain",
@@ -324,9 +374,20 @@ def main() -> None:
     ap.add_argument("--kernel", default=str(ROOT / "out" / "kernel.js"))
     ap.add_argument("--out", default=str(OUT / "paperweight.pdf"))
     ap.add_argument("--max-new", type=int, default=120)
+    ap.add_argument("--index", default=None,
+                    help="retrieval index json; defaults to data/index/index.json")
+    ap.add_argument("--fulltext", default=None,
+                    help="printed prose json; defaults to data/index/fulltext.json")
+    ap.add_argument("--info-out", default=None,
+                    help="where to write build_info.json; defaults to pdf/build_info.json")
     args = ap.parse_args()
-    info = build(Path(args.weights), Path(args.kernel), Path(args.out), args.max_new)
-    (OUT / "build_info.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
+    info = build(
+        Path(args.weights), Path(args.kernel), Path(args.out), args.max_new,
+        index_json=Path(args.index) if args.index else None,
+        fulltext_json=Path(args.fulltext) if args.fulltext else None,
+    )
+    info_path = Path(args.info_out) if args.info_out else (OUT / "build_info.json")
+    info_path.write_text(json.dumps(info, indent=1), encoding="utf-8")
     print(json.dumps(info, indent=1))
 
 

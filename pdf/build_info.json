@@ -1,8 +1,8 @@
 {
- "pdf": "/mnt/c/Users/onfoe/paperweight/pdf/paperweight.pdf",
- "pages": 39,
- "b64_rows": 1693,
- "b64_bytes": 155732,
- "kernel_bytes": 18864,
- "pdf_bytes": 350191
+ "pdf": "pdf/paperweight-tiny.pdf",
+ "pages": 8090,
+ "b64_rows": 8514,
+ "b64_bytes": 783284,
+ "kernel_bytes": 19461,
+ "pdf_bytes": 9242080
 }

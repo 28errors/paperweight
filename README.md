@@ -1,12 +1,5 @@
 # paperweight
 
-> ## ⚠️ Demo offline, model retraining
->
-> The 744K word-level model is at step 4,050 of 20,000, about 11 hours of CPU left.
-> The hosted demo and the committed PDF still point at the old 110K checkpoint, so
-> I've taken the demo down rather than have it show the wrong thing. Everything in
-> `docs/VERIFYING.md` works now if you want to check the code before then.
-
 A language model and a search index, both printed inside a single PDF file.
 
 You open the PDF, type a question, and the document finds the passage that answers
@@ -16,6 +9,43 @@ JavaScript inside the same file, so your PDF reader does all the work.
 
 Open `pdf/paperweight.pdf` in Acrobat Reader to try it. Chrome and Firefox don't run
 JavaScript in PDFs at all, so the form just sits there being a form.
+
+The model is 552,480 parameters, trained from scratch on 190,000 TinyStories, and it
+ships with 8,000 of those stories printed across the pages of the same document. That
+matters: the text you can read is text the model was trained on, so you can check any
+completion against the page in front of you.
+
+```
+"once upon a time there was a little"
+  -> "girl named lucy. she was so excited to explore her garden. every day her mum
+      would take a walk in the park. she wanted to help her mommy, but she couldn't
+      wait to play with her toys. but suddenly, she heard a loud noise and said,
+      'what's wrong?'"
+```
+
+That is a real completion from the shipped file. The prompt itself is a common TinyStories
+opening and does appear in the printed stories (226 times), so on its own it proves nothing.
+The measured check: the longest verbatim run of the continuation that appears anywhere in
+the 8,000 printed stories is seven words ("girl named lucy. she was so excited"), and the
+rest of the passage is composed. Seven words is a plausible collision in a corpus this
+repetitive, which is exactly why I measured it rather than asserting it.
+
+## What changed, and why the corpus was the whole story
+
+The first version of this trained on 41 Project Gutenberg novels, from Beowulf in
+translation to Ulysses, and it produced word salad. I spent a while blaming the wrong
+things. I added depth, which improved the loss slightly and did not help the text. I
+measured loss by position in the context window and found the model got its best
+predictions after 32 to 64 tokens and then got worse, which I initially read as "the
+model doesn't use context" and later realised was just an undertrained checkpoint.
+
+The actual cause was the corpus. 41 books written between 700 and 1922, in different
+registers, give a 900K model no single distribution to learn. Switching to TinyStories,
+which was built specifically for models this size, and using a fifth of the vocabulary,
+moved held-out perplexity from 86.3 to 15.1 with fewer parameters and the same compute.
+
+That is the finding I would defend in an interview: it was not an architecture problem,
+and the two things I changed before testing the corpus were both wrong.
 
 ---
 
@@ -35,17 +65,17 @@ own output from its own weights when you extract it and run it.
 
 There are two pieces, and they're separable.
 
-The first is retrieval. A 420-passage BM25 index over public domain novels gets
-printed into the PDF next to the weights. Ask a question, it scores every passage,
-picks the best one, and refuses when nothing matches.
+The first is retrieval. A 420-passage BM25 index over the same stories the model
+trained on gets printed into the PDF next to the weights. Ask a question, it scores
+every passage, picks the best one, and refuses when nothing matches.
 
 The second is generation. A transformer continues whatever passage it was handed. The
 passage carries the content; the model only supplies the grammar.
 
-That split matters. A 744K model knows nothing, so asking it questions directly gives
-you fluent nonsense. Give it a relevant passage and it only has to continue text
-that's already in front of it, which is the one thing it does well. Retrieval isn't a
-bolt-on here, it's what makes the generation usable at this size.
+That split matters. A 552K model knows very little, so asking it a question it was
+never trained on gives you fluent nonsense. Give it a relevant passage and it only has
+to continue text that's already in front of it, which is the one thing it does well.
+Retrieval isn't a bolt-on here, it's what makes the generation usable at this size.
 
 People call this pattern RAG. The interesting difference is that the usual version
 assumes a vector database and an embedding model you can call over the network, and I
@@ -64,20 +94,19 @@ your question --> BM25 over 420 passages --> best passage --> transformer --> an
 
 ## Why the weights fit
 
-Here's the number everything else follows from. One A4 page of weight text holds
-roughly 7,000 parameters, so the design budget isn't VRAM, it's pages. This model at
-744,480 parameters needs 108 pages of weight text. BERT-tiny would need 638 and
+Here's the number everything else follows from. One A4 page of weight text holds about
+6,900 bytes of weights, so the design budget isn't VRAM, it's pages. This model at
+552,480 parameters needs 86 pages of weight text. BERT-tiny would need 638 and
 distilgpt2 would need 11,884. GPT-2 would need 17,971, and eighteen thousand pages is
 a filing cabinet rather than a document.
 
 So pretrained weights were never an option, which is the plain reason the model is
-trained from scratch. There's a second reason and it's the more interesting one. I
-checked, and on this corpus at 12% training the 744K model sits at 1.480 bits per
-character against distilgpt2's 1.524 and GPT-2's 1.391. A model this small is
-competitive here because GPT-2 was trained on web text and this is nineteenth century
-prose. The corpus matters more than the parameter count.
+trained from scratch. The corpus matters more than the parameter count, and I have the
+measurement to back that now: the same architecture on 41 mixed novels scored 86.3
+held-out perplexity, and on TinyStories it scores 15.1 with *fewer* parameters. Both
+figures come from `eval/`, not from memory.
 
-Getting 443 KB of float32 down to something printable took three tries. One scale per
+Getting the float32 checkpoint down to something printable took three tries. One scale per
 tensor compressed fine and produced garbage, with logits drifting by 2.4, because the
 large rows crushed the small ones toward zero. Going to one scale per row brought the
 drift down to 0.15 for about 5 KB of scale table, and that's what ships: 155,732
@@ -107,12 +136,15 @@ strategy.
 
 ## The model, and the mistake I made
 
-The shipped PDF carries a 110,784-parameter character model at 4.50 perplexity against
-a bigram baseline's 10.35. The current char model is 364,032 parameters trained on
-9.24M characters across 10 books, and it gets 4.22 on held-out books. The word-level
-run in flight is 744,480 parameters over a 4,004-word vocabulary, where 7.71% of
-tokens are unknown, which is the measured price of fitting six times more text into
-the same 256-token window.
+The shipped PDF carries a 552,480-parameter word-level model at 15.11 held-out
+perplexity, 40.9% top-1 on 2.1M held-out tokens, against a bigram baseline of 38.51
+perplexity and 25.7% on the same text. Earlier builds are in git history rather than
+being quoted here, because each one measured a different thing and mixing them up is how
+numbers stop meaning anything.
+
+Two caveats I keep in the README on purpose: 7.38% of held-out tokens are `<unk>`,
+because a 2,004-word vocabulary is narrow, and that is the visible price of the model
+being able to write anything at all.
 
 My first version reported 4.50 and looked fine. It wasn't. I'd trained on one book and
 held out the last 10% of that same book, so training loss fell to 0.66 while
@@ -152,9 +184,9 @@ questions score 2 to 5. Questions about France, taxes, physics or football score
 
 The case it still gets wrong is "who won the 2018 world cup", which scores 2 on "won"
 and "world" and gets answered. Rare-word counting can't tell a question about a year
-from a question about a novel. Fixing that needs real entailment and a 744K model
-can't do it, so I wrote the limitation into the code comment rather than pretend the
-number was perfect.
+from a question about a character in a children's story. Fixing that needs real
+entailment and a 552K model can't do it, so I wrote the limitation into the code comment
+rather than pretend the number was perfect.
 
 ---
 
@@ -199,19 +231,22 @@ Python would be a third copy of the same code and a third thing to keep in sync.
 
 ## Running it
 
-The browser demo needs no install and no network. The hosted copy is down while the
-model retrains, so run it locally:
+The browser demo needs no install and no network:
 
 ```bash
 python -m http.server -d web 8000
 ```
 
-Training runs on CPU, about 10 hours for the word-level pass:
+Training the shipped model takes about 85 minutes on 14 CPU threads:
 
 ```bash
-python train/prepare_word.py
-python train/train.py --run v4 --data-dir data/tokenized_word --resume --ckpt-every 250
+python train/prepare_tinystories.py --max-stories 200000
+python train/train.py --run tiny --steps 1600 --batch 64 --ctx 256 \
+    --d-model 96 --n-layer 3 --n-head 6 --data-dir data/tinystories
 ```
+
+The `.npy` token arrays are not committed because they are 85 MB and regenerate in about
+four minutes from the script above.
 
 `train/` holds the corpus prep, the transformer and the exporter. `out/` holds the ES5
 kernel and the retrieval code that actually ship. `pdf/` holds the assembler and its
@@ -226,11 +261,13 @@ It doesn't answer from knowledge. It retrieves and then continues, so ask it som
 outside the 420 passages and it refuses. That's correct behaviour and also a real
 limitation.
 
-The prose is mediocre. A 744K model on 2M tokens writes grammatical Victorian sentences
-that stop making sense, and the retrieval is the interesting part, not the writing.
+The prose is honest rather than good. A 552K model on children's stories writes short
+grammatical sentences with a real story arc, and it still reaches for "she was very
+happy" when it runs out of ideas. The retrieval is the interesting part, not the
+writing.
 
-A 256-token context is about 250 words, which is fine for one passage and useless for
-reasoning across documents. Word-level tokenisation means 7.71% of tokens are unknown,
+A 256-token context is about 250 words, which is fine for one story and useless for
+reasoning across documents. Word-level tokenisation means 7.38% of tokens are unknown,
 so rare words and proper names degrade. Acrobat has no typed arrays, so every matmul is
 a plain array of doubles and inference is slow by native standards.
 
@@ -244,7 +281,9 @@ somewhere with a free tier would close that, and I haven't done either yet.
 
 ## Licence and data
 
-All training text is public domain from [Project Gutenberg](https://www.gutenberg.org/):
-ten novels including *Alice's Adventures in Wonderland*, *Pride and Prejudice*, *Moby
-Dick*, *Great Expectations* and *War and Peace*. Book IDs are in
-`data/tokenized/summary.json`. No private or employer documents were used anywhere.
+Training text is [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories)
+by Ronen Eldan and Yuanzhi Li, released under CDLA-Sharing-1.0. 190,000 stories were
+used for training and 8,000 of them are printed in the PDF. The earlier Gutenberg corpus
+is still in the repo and still builds, but it is not what ships.
+
+No private or employer documents were used anywhere.

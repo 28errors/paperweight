@@ -420,7 +420,7 @@ var PPW = (function () {
        because they need determinism. The demo asks for 0.8 with top-k 8. */
     function generate(prompt, maxNew, temperature, topK) {
       reseed(0x5eed);                     // reproducible for a given prompt
-      var ids = encode(prompt), steps = 0, out = [];
+      var ids = encode(prompt), steps = 0, outIds = [];
       if (ids.length > ctx) ids = ids.slice(ids.length - ctx);
       while (steps < maxNew) {
         var logits = forward(ids);
@@ -430,11 +430,17 @@ var PPW = (function () {
         ids.push(next);
         if (ids.length > ctx) ids = ids.slice(ids.length - ctx);
         var ch = itos[next];
-        if (ch === undefined || ch.charAt(0) === '<') break;   /* <pad>/<bos>/<unk> */
-        out.push(ch);
+        if (ch === undefined) break;
+        /* See generate(): <unk> must not terminate the run on a word-level vocab. */
+        if (ch === '<pad>' || ch === '<bos>' || ch === '<eos>') break;
+        if (ch === '<unk>') { steps++; continue; }
+        outIds.push(next);
         steps++;
       }
-      return { text: out.join(''), tokens: steps };
+      /* decode(), not a direct join: the vocab is word-level, so the raw token
+         strings have to be reassembled with spaces and punctuation attached.
+         Joining them produced "girlnamedlily" and the PDF demo displayed it. */
+      return { text: decode(outIds), tokens: steps };
     }
 
     return {
@@ -465,7 +471,10 @@ var PPW = (function () {
           cur.push(next);
           if (cur.length > ctx) cur = cur.slice(cur.length - ctx);
           var ch = itos[next];
-          if (ch === undefined || ch.charAt(0) === '<') break;
+          if (ch === undefined) break;
+          /* See generate(): <unk> must not terminate the run on a word-level vocab. */
+          if (ch === '<pad>' || ch === '<bos>' || ch === '<eos>') break;
+          if (ch === '<unk>') { steps++; continue; }
           outIds.push(next);
           steps++;
         }

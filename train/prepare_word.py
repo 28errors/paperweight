@@ -37,7 +37,17 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = DATA / "tokenized_word"
 
-VAL_BOOKS = {"98", "74"}
+# Held-out books. Chosen to be roughly 12% of the corpus by characters, which is the
+# usual split ratio, and deliberately spread across genres so validation is not
+# dominated by one style. A book id here never appears in training, which is the
+# whole point: an offset split within a single book measures memorisation.
+#
+# 98 A Tale of Two Cities    Dickens, long, dialogue heavy
+# 74 The Adventures of Tom Sawyer   Twain, American vernacular
+# 271 Black Beauty            animal narration, simple syntax
+# 1952 The Yellow Wallpaper   first person, short
+# 1250 Anthem                 dystopian, plain declarative prose
+VAL_BOOKS = {"98", "74", "271", "1952", "1250"}
 
 KEEP = "abcdefghijklmnopqrstuvwxyz0123456789 .,;:'\"!?-()"
 WORD_RE = re.compile(r"[a-z0-9]+|[^a-z0-9 ]")

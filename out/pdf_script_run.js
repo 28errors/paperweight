@@ -23,8 +23,10 @@ const script = execFileSync(python, [extractor, pdfPath], {
   encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
 });
 
-// Minimal Acrobat field API.
-const fieldValues = { prompt: prompt, output: '', diag: 'not run' };
+// Minimal Acrobat field API. Names must match the fields pdf/build_pdf.py creates:
+// prompt, output, cited_source, diag. A stub that omits one makes the script throw
+// "no such field" and looks exactly like a bug in the PDF.
+const fieldValues = { prompt: prompt, output: '', cited_source: '', diag: 'not run' };
 const fakeThis = {
   getField: function (n) {
     if (!(n in fieldValues)) throw new Error('no such field: ' + n);
@@ -44,4 +46,26 @@ run.call(fakeThis);
 
 console.log('diag            :', fieldValues.diag);
 console.log('completion      :', JSON.stringify(fieldValues.output));
-process.exit(fieldValues.output ? 0 : 1);
+const plainOk = !!fieldValues.output;
+
+// Now exercise the grounded path in a second evaluation. ppwAsk needs the engine and
+// index that ppwInit already built, so it reuses the same document scope by calling
+// into the script's own globals rather than rebuilding them.
+let askOk = false;
+if (process.env.PPW_ASK !== '0') {
+  try {
+    const asker = new Function(script + '\nppwErr(""); ppwInit(); ppwAsk(' + nNew + ');');
+    fieldValues.output = '';
+    fieldValues.cited_source = '';
+    asker.call(fakeThis);
+    console.log('ask diag        :', fieldValues.diag);
+    console.log('ask citation    :', JSON.stringify(fieldValues.cited_source));
+    console.log('ask answer      :', JSON.stringify(fieldValues.output));
+    askOk = !String(fieldValues.diag).startsWith('ask:') &&
+            !String(fieldValues.diag).startsWith('init:');
+  } catch (e) {
+    console.log('ask failed      :', String(e));
+  }
+}
+
+process.exit(plainOk && askOk ? 0 : 1);

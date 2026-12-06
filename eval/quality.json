@@ -1,110 +1,358 @@
 {
- "ckpt": "train/runs/v2/model.pt",
- "step": 5000,
- "params": 364032,
+ "ckpt": "train/runs/v5/model.pt",
+ "step": 1400,
+ "params": 936480,
  "per_book": [
   {
    "book": "74",
    "windows": 400,
-   "loss": 1.5003,
-   "ppl": 4.483,
-   "top1": 0.5441,
+   "loss": 6.772,
+   "ppl": 873.072,
+   "top1": 0.0285,
    "split": "val"
   },
   {
    "book": "98",
    "windows": 400,
-   "loss": 1.3743,
-   "ppl": 3.952,
-   "top1": 0.5696,
+   "loss": 6.7805,
+   "ppl": 880.551,
+   "top1": 0.0292,
    "split": "val"
+  },
+  {
+   "book": "1001",
+   "windows": 400,
+   "loss": 6.6745,
+   "ppl": 791.945,
+   "top1": 0.029,
+   "split": "train"
   },
   {
    "book": "11",
    "windows": 400,
-   "loss": 1.3157,
-   "ppl": 3.727,
-   "top1": 0.5904,
+   "loss": 6.8051,
+   "ppl": 902.398,
+   "top1": 0.0291,
+   "split": "train"
+  },
+  {
+   "book": "120",
+   "windows": 400,
+   "loss": 6.8268,
+   "ppl": 922.203,
+   "top1": 0.0275,
+   "split": "train"
+  },
+  {
+   "book": "1232",
+   "windows": 400,
+   "loss": 6.6293,
+   "ppl": 756.982,
+   "top1": 0.0339,
+   "split": "train"
+  },
+  {
+   "book": "1250",
+   "windows": 378,
+   "loss": 6.5403,
+   "ppl": 692.504,
+   "top1": 0.0279,
    "split": "train"
   },
   {
    "book": "1260",
    "windows": 400,
-   "loss": 1.3914,
-   "ppl": 4.02,
-   "top1": 0.565,
+   "loss": 6.7562,
+   "ppl": 859.392,
+   "top1": 0.0329,
    "split": "train"
   },
   {
    "book": "1342",
    "windows": 400,
-   "loss": 1.2755,
-   "ppl": 3.581,
-   "top1": 0.5997,
+   "loss": 6.7076,
+   "ppl": 818.576,
+   "top1": 0.0331,
+   "split": "train"
+  },
+  {
+   "book": "1400",
+   "windows": 400,
+   "loss": 6.7493,
+   "ppl": 853.487,
+   "top1": 0.031,
+   "split": "train"
+  },
+  {
+   "book": "1513",
+   "windows": 400,
+   "loss": 6.7391,
+   "ppl": 844.809,
+   "top1": 0.0268,
+   "split": "train"
+  },
+  {
+   "book": "158",
+   "windows": 400,
+   "loss": 6.7833,
+   "ppl": 883.014,
+   "top1": 0.031,
+   "split": "train"
+  },
+  {
+   "book": "159",
+   "windows": 400,
+   "loss": 6.802,
+   "ppl": 899.631,
+   "top1": 0.0292,
+   "split": "train"
+  },
+  {
+   "book": "16",
+   "windows": 400,
+   "loss": 6.7152,
+   "ppl": 824.888,
+   "top1": 0.0261,
+   "split": "train"
+  },
+  {
+   "book": "160",
+   "windows": 400,
+   "loss": 6.7047,
+   "ppl": 816.26,
+   "top1": 0.0285,
+   "split": "train"
+  },
+  {
+   "book": "16328",
+   "windows": 400,
+   "loss": 6.6679,
+   "ppl": 786.716,
+   "top1": 0.0276,
    "split": "train"
   },
   {
    "book": "1661",
    "windows": 400,
-   "loss": 1.3235,
-   "ppl": 3.756,
-   "top1": 0.5839,
+   "loss": 6.7376,
+   "ppl": 843.505,
+   "top1": 0.0313,
+   "split": "train"
+  },
+  {
+   "book": "16643",
+   "windows": 400,
+   "loss": 6.6906,
+   "ppl": 804.781,
+   "top1": 0.0355,
+   "split": "train"
+  },
+  {
+   "book": "174",
+   "windows": 400,
+   "loss": 6.7932,
+   "ppl": 891.772,
+   "top1": 0.0294,
+   "split": "train"
+  },
+  {
+   "book": "205",
+   "windows": 400,
+   "loss": 6.7407,
+   "ppl": 846.115,
+   "top1": 0.0334,
+   "split": "train"
+  },
+  {
+   "book": "219",
+   "windows": 400,
+   "loss": 6.7674,
+   "ppl": 869.081,
+   "top1": 0.0297,
+   "split": "train"
+  },
+  {
+   "book": "244",
+   "windows": 400,
+   "loss": 6.7659,
+   "ppl": 867.779,
+   "top1": 0.0318,
+   "split": "train"
+  },
+  {
+   "book": "2542",
+   "windows": 400,
+   "loss": 6.7812,
+   "ppl": 881.104,
+   "top1": 0.0295,
+   "split": "train"
+  },
+  {
+   "book": "2554",
+   "windows": 400,
+   "loss": 6.7892,
+   "ppl": 888.188,
+   "top1": 0.0297,
    "split": "train"
   },
   {
    "book": "2600",
    "windows": 400,
-   "loss": 1.2337,
-   "ppl": 3.434,
-   "top1": 0.6152,
+   "loss": 6.7846,
+   "ppl": 884.118,
+   "top1": 0.0306,
    "split": "train"
   },
   {
    "book": "2701",
    "windows": 400,
-   "loss": 1.4753,
-   "ppl": 4.373,
-   "top1": 0.5473,
+   "loss": 6.8074,
+   "ppl": 904.51,
+   "top1": 0.031,
+   "split": "train"
+  },
+  {
+   "book": "271",
+   "windows": 400,
+   "loss": 6.8384,
+   "ppl": 933.008,
+   "top1": 0.0258,
+   "split": "train"
+  },
+  {
+   "book": "28054",
+   "windows": 400,
+   "loss": 6.7482,
+   "ppl": 852.483,
+   "top1": 0.0332,
+   "split": "train"
+  },
+  {
+   "book": "2814",
+   "windows": 400,
+   "loss": 6.7085,
+   "ppl": 819.372,
+   "top1": 0.0285,
    "split": "train"
   },
   {
    "book": "345",
    "windows": 400,
-   "loss": 1.3122,
-   "ppl": 3.714,
-   "top1": 0.5877,
+   "loss": 6.7239,
+   "ppl": 832.017,
+   "top1": 0.031,
+   "split": "train"
+  },
+  {
+   "book": "36",
+   "windows": 400,
+   "loss": 6.7819,
+   "ppl": 881.71,
+   "top1": 0.0288,
+   "split": "train"
+  },
+  {
+   "book": "3600",
+   "windows": 400,
+   "loss": 6.6791,
+   "ppl": 795.626,
+   "top1": 0.0337,
+   "split": "train"
+  },
+  {
+   "book": "4217",
+   "windows": 400,
+   "loss": 6.7557,
+   "ppl": 858.899,
+   "top1": 0.0267,
+   "split": "train"
+  },
+  {
+   "book": "4300",
+   "windows": 400,
+   "loss": 6.7064,
+   "ppl": 817.658,
+   "top1": 0.0285,
+   "split": "train"
+  },
+  {
+   "book": "45",
+   "windows": 400,
+   "loss": 6.8197,
+   "ppl": 915.748,
+   "top1": 0.0312,
+   "split": "train"
+  },
+  {
+   "book": "514",
+   "windows": 400,
+   "loss": 6.7983,
+   "ppl": 896.298,
+   "top1": 0.0276,
+   "split": "train"
+  },
+  {
+   "book": "5200",
+   "windows": 400,
+   "loss": 6.6419,
+   "ppl": 766.566,
+   "top1": 0.028,
+   "split": "train"
+  },
+  {
+   "book": "541",
+   "windows": 400,
+   "loss": 6.7879,
+   "ppl": 887.091,
+   "top1": 0.0321,
+   "split": "train"
+  },
+  {
+   "book": "766",
+   "windows": 400,
+   "loss": 6.7666,
+   "ppl": 868.382,
+   "top1": 0.0321,
+   "split": "train"
+  },
+  {
+   "book": "768",
+   "windows": 400,
+   "loss": 6.7594,
+   "ppl": 862.104,
+   "top1": 0.0306,
    "split": "train"
   },
   {
    "book": "84",
    "windows": 400,
-   "loss": 1.2984,
-   "ppl": 3.663,
-   "top1": 0.5892,
+   "loss": 6.6739,
+   "ppl": 791.489,
+   "top1": 0.0333,
    "split": "train"
   }
  ],
- "held_out_mean_ppl": 4.217,
+ "held_out_mean_ppl": 876.812,
  "samples": [
   {
    "prompt": "alice was",
-   "text": " only but that i would hardly come on his brights to be despite in the reach of the distinguisherian iviidual and solati"
+   "text": "a"
   },
   {
    "prompt": "the queen",
-   "text": " of the sunday i would happen something that those that may stopped any early see were to see these slumber. it had been"
+   "text": ","
   },
   {
    "prompt": "she had",
-   "text": " now say than it, was a battle said he is a dog-delicate from the coach man to be the surprise, that sudden blanck of th"
+   "text": "nooneina"
   },
   {
    "prompt": "in the",
-   "text": " mouths, when i would be a long and flankel for me, and the streets and dark some that we were steadily and difference b"
+   "text": ""
   },
   {
    "prompt": "the white rabbit",
-   "text": " of pretty accomproachamed me not and disappointment blushing opened by help to so best, but i went on: i stoppped that "
+   "text": ","
   }
  ],
  "temperature": 0.8

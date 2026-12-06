@@ -1,0 +1,13 @@
+{
+ "run": "tiny",
+ "params": 552480,
+ "ppl": 18.09,
+ "top1": 0.385,
+ "top5": 0.6482,
+ "bigram": {
+  "ppl": 38.51,
+  "top1": 0.2566,
+  "tokens": 50000
+ },
+ "beats_bigram": true
+}
