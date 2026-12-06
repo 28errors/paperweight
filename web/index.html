@@ -289,9 +289,10 @@
   <h1>A <span class="num">552,480-parameter</span> language model stuffed inside a PDF</h1>
 
   <p class="lede">
-    This is one file, <b>8,090 pages long</b>. The model’s weights are printed on the
-    pages as text. The code that runs them is JavaScript in the same file. Your browser or
-    Acrobat executes it, so <b>a language model runs with no server, no install and no network</b>.
+    This is one PDF file, <b>8,090 pages long</b>. The model’s weights are printed on the
+    pages as text. The code that runs them is JavaScript inside the same PDF. Your browser
+    or Acrobat executes it, so <b>a language model runs with no server, no install and no
+    network</b>.
   </p>
 
   <h2>Try it</h2>
@@ -314,34 +315,35 @@
   <h2>It cannot make things up</h2>
 
   <p>
-    The answer is never written by the model. A search algorithm called BM25 scores all
-    420 passages printed in the document, and the best one is <b>quoted word for word</b>,
-    with its story, its paragraph and the page number it starts on. You can turn to that
-    page and read the sentence yourself.
+    The answer is never written by the model. This is <b>retrieval augmented generation</b>,
+    or RAG, which means the document is searched first and the model is handed what it
+    found. A search algorithm called BM25 scores all 420 passages printed in the document,
+    and the best one is <b>quoted word for word</b>, with its story, its paragraph and the
+    page it starts on. You can open that page and read the sentence yourself.
   </p>
 
   <p>
-    If nothing in the document scores high enough, or the best match does not contain at
-    least two of the words you actually asked about, it refuses. It does not guess. That
-    rule is not decoration: it is the reason a 552,480-parameter model is safe to ask
-    anything, because the worst case is a refusal rather than a confident invention.
+    If nothing scores high enough, or the top match does not contain at least two of the
+    words you actually asked about, it refuses. It does not guess. That rule is why a
+    model this small is safe to ask anything: the worst case is a refusal, not a confident
+    invention.
   </p>
 
   <p>
-    The model still does something. Once a passage is retrieved, it continues that passage
-    as prose. That continuation is shown underneath and labelled, because it is the part
-    you should trust least.
+    The model still does a job. Once a passage is found, it continues that passage as prose.
+    That part is shown underneath and labelled, because it is the part to trust least.
   </p>
 
   <h2>What it is not</h2>
 
   <ul class="limits">
-    <li><span class="n">552,480</span><span class="d"><b>parameters.</b> That is small. A GPT-2 has 124 million.</span></li>
-    <li><span class="n">256</span><span class="d"><b>tokens of context</b> — roughly 250 words, about one story.</span></li>
-    <li><span class="n">7.38%</span><span class="d"><b>of held-out words are outside its vocabulary</b> and render as blank blocks.</span></li>
-    <li><span class="n">no reasoning</span><span class="d">It does not read your question. It continues a passage it was handed.</span></li>
-    <li><span class="n">15.11</span><span class="d"><b>held-out perplexity</b> against a bigram baseline of 38.51. Better than counting word pairs, far from a real model.</span></li>
-    <li><span class="n">Acrobat only</span><span class="d">Chrome and Firefox do not run JavaScript inside PDFs. This page works everywhere; the PDF needs a real reader.</span></li>
+    <li><span class="n">552,480</span><span class="d"><b>parameters.</b> Very small. GPT-2 has 124 million.</span></li>
+    <li><span class="n">250 words</span><span class="d"><b>of memory.</b> It sees one story at a time and nothing earlier.</span></li>
+    <li><span class="n">7.38%</span><span class="d"><b>of words are missing</b> from its vocabulary, so they come out as blank blocks.</span></li>
+    <li><span class="n">no reasoning</span><span class="d">It cannot read a question. It only continues text it is given.</span></li>
+    <li><span class="n">15.11</span><span class="d"><b>perplexity on text it never saw</b>, against 38.51 for counting word pairs. Good for its size, far from a real model.</span></li>
+    <li><span class="n">no plugs</span><span class="d">Every word of the weights is printed on the pages. Delete them and it stops working.</span></li>
+    <li><span class="n">Acrobat only</span><span class="d">Chrome and Firefox do not run JavaScript inside PDFs. This page works anywhere, the PDF needs a real reader.</span></li>
   </ul>
 
   <footer>
@@ -501,12 +503,16 @@
     if (e.key === 'Enter') { e.preventDefault(); ask(); }
   });
 
+  /* Chips only fill the input. Firing the query on click meant a stray tap showed a
+     refusal before the reader had decided to ask anything. Pressing Ask is now the only
+     thing that runs a request, so the refusal you see is one you asked for. */
   var ex = document.querySelectorAll('.examples button');
   for (var i = 0; i < ex.length; i++) {
     ex[i].addEventListener('click', function () {
       qEl.value = this.getAttribute('data-q');
       qEl.focus();
-      ask();
+      qEl.setSelectionRange(qEl.value.length, qEl.value.length);
+      result.innerHTML = '';
     });
   }
 
