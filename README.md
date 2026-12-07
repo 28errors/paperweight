@@ -45,7 +45,7 @@ in the context window, found the model was sharpest after 32 to 64 tokens, and r
 The corpus was the problem the whole time. Forty-one books written between 700 and 1922, in
 completely different registers, give a model this size no single distribution to learn.
 Switching to TinyStories, which was built for models this small, and cutting the vocabulary
-to 2,004 words, moved held-out perplexity from 86.3 to 15.1 with fewer parameters and the
+to 2,004 words, moved held-out perplexity from 86.3 to 18.09 with fewer parameters and the
 same compute.
 
 That is the finding I would defend in an interview. It was not an architecture problem, and
@@ -139,6 +139,12 @@ without opening any reader at all. The constraint became the test strategy.
 ---
 
 ## The model, and the mistake behind it
+
+I trained it myself, from random weights, on a laptop CPU. No fine-tune, no distillation from
+a bigger model, no borrowed checkpoint. 1,600 steps at batch 64 over a 256-token window,
+which came to 26.2M tokens in about 84 minutes of wall clock on 14 threads. The whole run is
+small enough to reproduce in an afternoon, which was the point: if it needed a GPU cluster the
+demonstration would be about my budget rather than the idea.
 
 The shipped PDF carries a 552,480-parameter word-level model at 18.09 held-out perplexity
 and 38.5% top-1 accuracy, against a bigram model scoring 38.51 and 25.7% on the same slice

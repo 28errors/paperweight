@@ -201,14 +201,22 @@
     printed in the document, quotes the passage it used, and refuses when nothing matches.
   </p>
 
+  <p class="muted">
+    I trained it myself, from random weights, on a laptop CPU: 1,600 steps, 26.2M tokens,
+    about 84 minutes. No fine-tune and no borrowed checkpoint, so every number below is
+    something the training run produced.
+  </p>
+
   <dl class="facts">
     <div><dt>parameters</dt><dd id="f-params">552,480</dd></div>
     <div><dt>quantisation</dt><dd>int8, one scale per row</dd></div>
     <div><dt>runs</dt><dd>offline, in the browser, no server</dd></div>
     <div><dt>lives in</dt><dd>a PDF, <span id="f-pages">8,090</span> pages</dd></div>
     <div><dt>weights</dt><dd id="f-weights">574 KiB of base64</dd></div>
-    <div><dt>trained on</dt><dd>190,000 TinyStories, 42.5M tokens, CPU</dd></div>
+    <div><dt>trained from scratch</dt><dd>random init, CPU, 84 min</dd></div>
+    <div><dt>trained on</dt><dd>190,000 TinyStories, 42.5M tokens</dd></div>
     <div><dt>held out</dt><dd>18.09 perplexity, 38.5% top-1</dd></div>
+    <div><dt>beats</dt><dd>a bigram model at 38.51 perplexity</dd></div>
   </dl>
 
   <label class="field-label" for="prompt">
