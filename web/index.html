@@ -4,13 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paperweight</title>
-<meta name="description" content="A 552,480-parameter language model whose weights are printed in a PDF. The forward pass runs in the PDF reader, offline.">
+<meta name="description" content="A 552,480-parameter language model, int8 quantised, whose weights are printed inside a PDF. It runs offline in the browser with no server and no key.">
 <style>
-  /* This page is a transcription of page 1 of pdf/paperweight.pdf, not a redesign of it.
-     The PDF page is the artifact: a title, four short paragraphs, then a form with a
-     prompt, two buttons and three output boxes. The order, the labels and the words all
-     match, so the two read as the same document rather than two interpretations of one
-     idea. */
+  /* One input, one arrow. No Ask/Plain split: the retrieval gate decides whether the answer
+     is grounded, so a "mode" was a choice the reader should never have had to make. */
 
   html { -webkit-text-size-adjust: 100%; }
 
@@ -34,20 +31,47 @@
     font-size: 27px;
     font-weight: 700;
     letter-spacing: -0.015em;
-    margin: 0 0 22px;
+    margin: 0 0 18px;
   }
 
   p { margin: 0 0 15px; max-width: 64ch; }
 
   .muted { color: #3d3d3d; }
 
-  .spec { margin: 0 0 4px; font-size: 13.5px; color: #333; }
+  /* The facts a reader needs, grouped so they can be scanned instead of read. */
+  .facts {
+    margin: 26px 0 0;
+    padding: 16px 18px;
+    background: #faf9f7;
+    border: 1px solid #e2e0db;
+    font-size: 13px;
+    line-height: 1.9;
+  }
+
+  .facts div { display: flex; gap: 12px; }
+
+  .facts dt {
+    flex: 0 0 132px;
+    color: #6b6b6b;
+  }
+
+  .facts dd {
+    margin: 0;
+    color: #111;
+    font-weight: 600;
+  }
 
   .field-label {
     display: block;
     font-size: 12px;
     font-weight: 700;
     margin: 26px 0 5px;
+  }
+
+  .field-label .hint {
+    font-weight: 400;
+    color: #777;
+    margin-left: 6px;
   }
 
   textarea, input[type="text"] {
@@ -70,45 +94,65 @@
     border-color: #1c4fd8;
   }
 
-  #prompt { height: 62px; }
+  /* The input with an arrow inside it. The arrow is the whole control. */
+  .input-wrap { position: relative; }
 
-  /* Prompt and its two buttons sit side by side, as they do in the PDF. */
-  .prompt-row { display: flex; gap: 12px; align-items: stretch; }
-  .prompt-row #prompt { flex: 1 1 auto; min-width: 0; }
-
-  .btns { display: flex; flex-direction: column; gap: 8px; flex: 0 0 92px; }
-
-  .btns button {
-    flex: 1 1 0;
-    min-height: 27px;
-    font: 700 13px/1 inherit;
-    color: #fff;
-    border: 0;
-    border-radius: 0;
-    padding: 0 8px;
-    cursor: pointer;
+  #prompt {
+    height: 52px;
+    padding: 13px 54px 13px 11px;
+    font-size: 15px;
   }
 
-  .btns button[data-mode="ask"] { background: #1c4fd8; }
-  .btns button[data-mode="ask"]:hover { background: #1741b4; }
-  .btns button[data-mode="plain"] { background: #6b6f78; }
-  .btns button[data-mode="plain"]:hover { background: #585c64; }
-  .btns button:disabled { opacity: .5; cursor: default; }
-  .btns button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  #go {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: #1c4fd8;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color .12s ease;
+  }
 
-  #output { height: 118px; }
+  #go:hover:not(:disabled) { background: #1741b4; }
+  #go:disabled { background: #b9bcc2; cursor: default; }
+  #go:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  #go svg { width: 18px; height: 18px; display: block; }
 
-  #cited-source {
-    height: 84px;
+  #output {
+    height: 108px;
+    font: 15px/1.55 inherit;
+  }
+
+  /* The RAG panel. Monospace because it is a machine-generated record, not prose. */
+  #rag {
+    height: 96px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11.5px;
-    line-height: 1.45;
+    line-height: 1.5;
+    background: #faf9f7;
   }
 
   #diag {
     height: 27px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11.5px;
+    background: #faf9f7;
+  }
+
+  /* A refusal is the point of the RAG gate, so it looks different from an answer. */
+  #output.refused {
+    border-color: #b3261e;
+    background: #fdf3f2;
+    color: #8c1d16;
   }
 
   input.err, textarea.err { border-color: #b3261e; outline-color: #b3261e; }
@@ -131,9 +175,10 @@
     body { padding: 0; background: #fff; }
     .sheet { max-width: none; border: 0; padding: 26px 18px 32px; }
     h1 { font-size: 23px; }
-    .prompt-row { flex-direction: column; gap: 10px; }
-    .btns { flex-direction: row; flex: 0 0 auto; }
-    .btns button { min-height: 40px; }
+    .facts { padding: 14px; }
+    .facts div { flex-direction: column; gap: 0; }
+    .facts dt { flex: none; }
+    #output { height: 128px; }
   }
 </style>
 </head>
@@ -142,54 +187,61 @@
 
   <h1>Paperweight</h1>
 
-  <p>A language model whose weights are printed in this document.</p>
+  <p>A <b>552,480-parameter</b> language model that lives inside a PDF.</p>
 
   <p class="muted">
-    The text field below autocompletes what you type. It is not calling a server: the
-    weights on the following pages are decoded by JavaScript embedded in this same PDF,
-    quantised int8, and run through a transformer forward pass inside your PDF reader.
+    The weights are quantised to int8 and printed across 86 pages of
+    <a href="paperweight.pdf">paperweight.pdf</a> as base64. The tokeniser, the forward pass
+    and a BM25 retrieval index are embedded in the same file as one ES5 script, so the model
+    runs inside the PDF reader itself.
   </p>
 
   <p class="muted">
-    Ask finds the passage in this document that answers your question and cites it.
-    Plain just continues your text with no grounding, for comparison.
+    This page runs the same kernel against the same weights. It answers from the 420 passages
+    printed in the document, quotes the passage it used, and refuses when nothing matches.
   </p>
 
-  <p class="muted">
-    Open this file in Chrome, Firefox or Edge. It runs offline: nothing here talks to a
-    server, and nothing needs installing.
-  </p>
+  <dl class="facts">
+    <div><dt>parameters</dt><dd id="f-params">552,480</dd></div>
+    <div><dt>quantisation</dt><dd>int8, one scale per row</dd></div>
+    <div><dt>runs</dt><dd>offline, in the browser, no server</dd></div>
+    <div><dt>lives in</dt><dd>a PDF, <span id="f-pages">8,090</span> pages</dd></div>
+    <div><dt>weights</dt><dd id="f-weights">574 KiB of base64</dd></div>
+    <div><dt>trained on</dt><dd>190,000 TinyStories, 42.5M tokens, CPU</dd></div>
+    <div><dt>held out</dt><dd>18.09 perplexity, 38.5% top-1</dd></div>
+  </dl>
 
-  <p class="spec" id="spec">Embedded weights: 8,514 rows of base64, 764 KiB</p>
-
-  <label class="field-label" for="prompt">Prompt</label>
-  <div class="prompt-row">
-    <input id="prompt" type="text" value="alice was" autocomplete="off" spellcheck="false"
-           title="Type a few words, e.g. 'alice was'">
-    <div class="btns">
-      <button type="button" data-mode="ask">Ask</button>
-      <button type="button" data-mode="plain">Plain</button>
-    </div>
+  <label class="field-label" for="prompt">
+    Ask it something<span class="hint">press Enter, or click the arrow</span>
+  </label>
+  <div class="input-wrap">
+    <input id="prompt" type="text" value="a little girl named lily" autocomplete="off"
+           spellcheck="false" aria-label="Ask the model about the document">
+    <button id="go" type="button" aria-label="Run">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="12" x2="19" y2="12"></line>
+        <polyline points="13 6 19 12 13 18"></polyline>
+      </svg>
+    </button>
   </div>
 
-  <label class="field-label" for="output">Completion</label>
+  <label class="field-label" for="output">Answer</label>
   <textarea id="output" readonly aria-live="polite"></textarea>
 
-  <label class="field-label" for="cited-source">Cited source</label>
-  <textarea id="cited-source" readonly></textarea>
+  <label class="field-label" for="rag">
+    RAG<span class="hint">the passage retrieval matched, and its score</span>
+  </label>
+  <textarea id="rag" readonly></textarea>
 
   <label class="field-label" for="diag">Diagnostics</label>
   <input id="diag" type="text" readonly value="Not run">
 
   <p class="note">
-    Weights are int8, symmetric, quantised per row. The scale table and the token
-    vocabulary are embedded in this file. Kernel: <code id="kernel-size">19,461</code>
-    bytes of ES5 JavaScript.
-  </p>
-
-  <p class="dl">
-    <a href="paperweight.pdf">paperweight.pdf</a> &middot; the same page, with every
-    page of weights and stories behind it.
+    The answer above is the continuation the model produced after being conditioned on the
+    passage in the RAG box, so it is often short and sometimes ungrammatical. The passage
+    itself is copied from the document and cannot be wrong. Kernel:
+    <code id="kernel-size">19,461</code> bytes of ES5.
   </p>
 
 </main>
@@ -201,13 +253,12 @@
 <script src="grounded.js"></script>
 <script src="retrieval_index.js"></script>
 <script>
-/* The three calls the PDF's own script makes, in the same order, against the same
-   globals. If the PDF works, this works, because there is no second implementation to
-   drift out of step.
+/* The same calls the PDF's own script makes, against the same globals.
 
-     ppwInit()  PPW.buildEngine(PPW_B64) / PPW_RET.build(PPW_IDX) / PPW_ASK.build(...)
-     ppwAsk()   PPWASK.ask(prompt) writes answer, citation, diagnostics
-     ppwGo()    PPWENGINE.generate(prompt, 42, 0.8, 8) writes the continuation
+     PPW.buildEngine(PPW_B64)   weights, inline
+     PPW_RET.build(PPW_IDX)     BM25 over the printed passages
+     PPW_ASK.build(...)         retrieve, gate, condition, generate
+     ASK.ask(query)             { answered, citation, answer, tokens, candidates, reason }
 */
 (function () {
   var ENGINE = null, RET = null, ASK = null;
@@ -215,14 +266,19 @@
   var PAGE_MAP = {};
 
   var out = document.getElementById('output');
-  var cited = document.getElementById('cited-source');
+  var rag = document.getElementById('rag');
   var diag = document.getElementById('diag');
   var prompt = document.getElementById('prompt');
-  var buttons = document.querySelectorAll('.btns button');
+  var go = document.getElementById('go');
 
   function setDiag(msg, bad) {
     diag.value = String(msg);
     diag.className = bad ? 'err' : '';
+  }
+
+  function setOut(text, refused) {
+    out.value = text;
+    out.className = refused ? 'refused' : '';
   }
 
   function init() {
@@ -240,65 +296,51 @@
     }
   }
 
-  function busy(on) {
-    for (var i = 0; i < buttons.length; i++) buttons[i].disabled = on;
-  }
-
-  function ask() {
+  function run() {
     if (!ASK) { setDiag('engine not initialised', true); return; }
-    busy(true);
+    var q = (prompt.value || '').replace(/^\s+|\s+$/g, '');
+    if (!q) { setDiag('type something first', true); return; }
+
+    go.disabled = true;
     var t0 = now();
     try {
-      var r = ASK.ask(prompt.value || '');
+      var r = ASK.ask(q);
       var dt = Math.round(now() - t0);
+
       if (r.answered) {
-        var page = PAGE_MAP[r.citation.book];
-        out.value = r.answer;
-        cited.value = r.citation.book + ' \u00b7 para ' + r.citation.para +
-          (page ? ' \u00b7 page ' + page : '') +
-          '\n(bm25 ' + r.citation.score + ')\n\n' + r.citation.text;
-        setDiag('cited  tokens=' + r.tokens + '  candidates=' + r.candidates + '  ms=' + dt);
+        var c = r.citation;
+        var page = PAGE_MAP[c.book];
+        setOut(r.answer, false);
+        rag.value =
+          'passage  ' + c.book + ' \u00b7 para ' + c.para +
+            (page ? ' \u00b7 page ' + page : '') + '\n' +
+          'bm25     ' + c.score + '\n' +
+          'matched  ' + r.candidates + ' candidate' + (r.candidates === 1 ? '' : 's') + '\n\n' +
+          c.text;
+        setDiag('grounded  tokens=' + r.tokens + '  ms=' + dt);
       } else {
-        out.value = 'I could not find this in the document. ' + (r.reason || '') + '.';
-        cited.value = '(nothing cited)';
+        /* r.reason arrives lowercase from the engine ("the document contains no passage
+           about this"), so capitalise it rather than shipping a sentence that starts
+           mid-thought. */
+        var why = (r.reason || '').replace(/^the document/i, 'The document');
+        setOut('No passage in this document answers that, so the model did not generate ' +
+               'anything. ' + why + '.', true);
+        rag.value = 'no citation issued\nthe gate refused before generation';
         setDiag('abstained  candidates=' + r.candidates + '  ms=' + dt);
       }
     } catch (e) {
-      setDiag('ask: ' + (e && e.message ? e.message : e), true);
+      setDiag('run: ' + (e && e.message ? e.message : e), true);
     }
-    busy(false);
-  }
-
-  function plain() {
-    if (!ENGINE) { setDiag('engine not initialised', true); return; }
-    busy(true);
-    var t0 = now();
-    try {
-      var r = ENGINE.generate(prompt.value || '', MAX_NEW, 0.8, 8);
-      var dt = Math.round(now() - t0);
-      out.value = r.text;
-      cited.value = '(not grounded, no citation)';
-      setDiag('tokens=' + r.tokens + '  ctx=' + ENGINE.cfg.ctx +
-              '  d_model=' + ENGINE.cfg.dModel + '  layers=' + ENGINE.cfg.nLayer +
-              '  ms=' + dt);
-    } catch (e) {
-      setDiag('plain: ' + (e && e.message ? e.message : e), true);
-    }
-    busy(false);
+    go.disabled = false;
   }
 
   function now() {
     return (window.performance && performance.now) ? performance.now() : Date.now();
   }
 
-  for (var i = 0; i < buttons.length; i++) {
-    buttons[i].addEventListener('click', function () {
-      if (this.getAttribute('data-mode') === 'ask') { ask(); } else { plain(); }
-    });
-  }
-
+  go.addEventListener('click', run);
   prompt.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); ask(); }
+    if (e.key === 'Enter') { e.preventDefault(); run(); }
   });
 
   /* A story id alone is not a citation. The page number comes from the map the build
@@ -312,18 +354,19 @@
     x.send();
   } catch (e) {}
 
-  /* Both figures below describe the file this page is serving, so neither is typed in. */
+  /* These describe the file being served, so none of them is typed in by hand. */
   if (typeof PPW_B64 === 'string') {
-    var rows = Math.round(PPW_B64.length / 92);
-    var specEl = document.getElementById('spec');
-    if (window.PPW_META && PPW_META.blob_bytes) {
-      specEl.textContent =
-        'Embedded weights: ' + Math.round(PPW_META.blob_bytes / 1024).toLocaleString('en-US') +
-        ' KiB int8, ' + PPW_META.n_params.toLocaleString('en-US') + ' parameters';
-    } else {
-      specEl.textContent =
-        'Embedded weights: ' + rows.toLocaleString('en-US') + ' rows of base64, ' +
-        Math.round(PPW_B64.length / 1024).toLocaleString('en-US') + ' KiB';
+    document.getElementById('f-weights').textContent =
+      Math.round(PPW_B64.length / 1024).toLocaleString('en-US') + ' KiB of base64';
+  }
+  if (window.PPW_META) {
+    if (PPW_META.n_params) {
+      document.getElementById('f-params').textContent =
+        PPW_META.n_params.toLocaleString('en-US');
+    }
+    if (PPW_META.blob_bytes) {
+      document.getElementById('f-weights').textContent =
+        Math.round(PPW_META.blob_bytes / 1024).toLocaleString('en-US') + ' KiB int8 blob';
     }
   }
 
