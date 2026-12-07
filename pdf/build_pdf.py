@@ -198,8 +198,9 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
     c.setFillColorRGB(0, 0, 0)
     c.setFont("Helvetica", 6.5)
     c.drawString(lm, prompt_rect[1] - 4.2 * mm,
-                 "Type in the Prompt box and press Enter. It runs on open too, so the boxes "
-                 "below are already filled. A PDF reader runs no JavaScript on a click, "
+                 "Type in the Prompt box and press Enter to generate. Opening the file "
+                 "already shows the passage that matches, so you can see retrieval work "
+                 "before you touch anything. A PDF reader runs no JavaScript on a click, "
                  "which is why there is no button.")
 
     y = prompt_rect[1] - 8 * mm
@@ -379,10 +380,43 @@ function ppwInit() {{
       '  ctx=' + PPWENGINE.cfg.ctx + '  tensors=' + PPWENGINE.weights_loaded;
   }} catch (e) {{ ppwErr('init: ' + e); }}
 }}
+/* The Format handler fires when the document OPENS as well as when the reader presses
+ * Enter. Generating on the open event blocks the reader before it has painted the first
+ * page, which makes the file look like it is stuck loading. So the first invocation only
+ * retrieves and cites, which costs a millisecond. Every later invocation generates. */
+var PPW_OPENED = 0;
+var PPW_LASTQ = '\\u0000';
+function ppwCite(q) {{
+  try {{
+    var t0 = new Date().getTime();
+    var hits = PPWRET.search(q, 3);
+    var dt = new Date().getTime() - t0;
+    if (hits && hits.length) {{
+      var c = hits[0].passage;
+      ppwField('cited_source').value = c.book + ' #' + c.para +
+        '  (bm25 ' + (+hits[0].score).toFixed(2) + ')' + String.fromCharCode(10) + c.text;
+      ppwField('output').value = 'A passage in this document matches. Press Enter in the ' +
+        'Prompt box and the model will continue it.';
+      ppwField('diag').value = 'retrieved  candidates=' + hits.length + '  ms=' + dt;
+    }} else {{
+      ppwField('cited_source').value = '(nothing cited)';
+      ppwField('output').value = 'No passage in this document matches that. Type different ' +
+        'words in the Prompt box and press Enter.';
+      ppwField('diag').value = 'retrieved  candidates=0  ms=' + dt;
+    }}
+  }} catch (e) {{ ppwErr('cite: ' + e); }}
+}}
 /* Ask: retrieve a passage, condition the model on it, cite it. When nothing in
  * the document matches, say so in the output field rather than generating. */
 function ppwAsk(n) {{
   if (!PPWASK) {{ ppwErr('engine not initialised'); return; }}
+  var q0 = ppwField('prompt').value || '';
+  /* The document runs once at load and the Format handler fires again on the same query
+     when the reader opens it. Both are cheap: cite, do not generate. Generating here blocks
+     the reader before it paints, which is what made the file look stuck loading. Typing new
+     words changes the query, so the next Enter is the one that generates. */
+  if (q0 === PPW_LASTQ) return;
+  PPW_LASTQ = q0;
   try {{
     var q = ppwField('prompt').value || '';
     var t0 = new Date().getTime();
@@ -394,7 +428,7 @@ function ppwAsk(n) {{
          That prefix was Gutenberg-specific: on a TinyStories index those ids are
          already "story000014", so prepending 'pg' produced "pgstory000014". */
       ppwField('cited_source').value = r.citation.book + ' #' + r.citation.para +
-        '  (bm25 ' + r.citation.score + ')\\n' + r.citation.text;
+        '  (bm25 ' + r.citation.score + ')' + String.fromCharCode(10) + r.citation.text;
       ppwField('diag').value = 'cited  tokens=' + r.tokens +
         '  candidates=' + r.candidates + '  ms=' + dt;
     }} else {{
@@ -424,6 +458,10 @@ function ppwGo(n) {{
   }} catch (e) {{ ppwErr('go: ' + e); }}
 }}
 ppwInit();
+/* Run once at load so the boxes are not empty when the reader opens the file, and so the
+ * retrieval is visible immediately. This is the cheap path: cite a passage, stop. Generation
+ * waits for the reader to press Enter on words they actually chose. */
+if (PPWASK) {{ PPW_LASTQ = ppwField('prompt').value || ''; ppwCite(PPW_LASTQ); }}
 """
     # Order matters: kernel defines PPW, retrieval defines PPW_RET, grounded
     # defines PPW_ASK, index defines PPW_IDX, weights define PPW_B64.

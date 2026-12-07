@@ -78,6 +78,33 @@ try {
 }
 const ms = Date.now() - t0;
 
+// The Format handler fires twice in a real document: once when the file opens, once when
+// the reader presses Enter. Calling it twice here reproduces that, so the timings show
+// whether the open event is cheap or whether it blocks the reader on generation.
+if (process.argv[6] === 'twice') {
+  const opened = {
+    output: store.output, cited: store.cited_source, diag: store.diag, ms: ms,
+  };
+  // Simulate the reader typing: the load event already claimed the shipped prompt, so a
+  // second call on the same text is correctly ignored. Change the text, then press Enter.
+  if (process.argv[7]) store.prompt = process.argv[7];
+  const t1 = Date.now();
+  entry[ENTRY](N);
+  const ms2 = Date.now() - t1;
+  console.log('');
+  console.log('OPEN  (first invocation, what the reader waits on to paint)');
+  console.log('  output =', JSON.stringify(opened.output).slice(0, 200));
+  console.log('  cited  =', JSON.stringify(opened.cited).slice(0, 200));
+  console.log('  diag   =', JSON.stringify(opened.diag));
+  console.log('  elapsed=', opened.ms, 'ms');
+  console.log('ENTER (second invocation, a real keypress)');
+  console.log('  output =', JSON.stringify(store.output).slice(0, 200));
+  console.log('  cited  =', JSON.stringify(store.cited_source).slice(0, 200));
+  console.log('  diag   =', JSON.stringify(store.diag));
+  console.log('  elapsed=', ms2, 'ms');
+  process.exit(0);
+}
+
 console.log('');
 console.log('output  =', JSON.stringify(store.output));
 console.log('cited   =', JSON.stringify(store.cited_source).slice(0, 300));
