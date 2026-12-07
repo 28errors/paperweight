@@ -20,38 +20,29 @@ import pikepdf
 path = Path(sys.argv[1])
 pdf = pikepdf.open(path)
 
-aa = pdf.Root.get("/AA")
-if aa is None:
-    sys.exit("no /AA on catalog")
+# The kernel no longer lives on the catalog open action. Three revisions that ran a 943 KB
+# script on open crashed the viewer, so the script is now attached to the Format handler of
+# the two mode fields as a /JS array of [shared script stream, one-line call]. This pulls the
+# shared stream out of that array, which is the bytes a reader compiles when a field is
+# committed.
+script_blob = None
+for page in pdf.pages:
+    for a in page.obj.get("/Annots", []):
+        if "/AA" not in a or "/F" not in a.AA:
+            continue
+        js = a.AA.F.get("/JS")
+        if isinstance(js, pikepdf.Array) and len(js):
+            first = js[0]
+            if hasattr(first, "read_bytes"):
+                script_blob = bytes(first.read_bytes())
+                break
+        elif hasattr(js, "read_bytes"):
+            script_blob = bytes(js.read_bytes())
+            break
+    if script_blob:
+        break
 
-open_action = aa.get("/Open")
-if open_action is None:
-    sys.exit("no /AA/Open")
+if script_blob is None:
+    sys.exit("no Format handler with a JavaScript array found on any page")
 
-# Preferred shape: an action dictionary carrying /S and /JS.
-try:
-    subtype = open_action.get("/S")
-except Exception:
-    subtype = None
-
-if subtype is not None:
-    if str(subtype) != "/JavaScript":
-        sys.exit(f"/AA/Open is an action of type {subtype}, not JavaScript")
-    js = open_action.get("/JS")
-    if js is None:
-        sys.exit("/AA/Open has /S /JavaScript but no /JS")
-    try:
-        sys.stdout.buffer.write(bytes(js.read_bytes()))
-    except Exception as exc:
-        sys.exit(f"/JS is not a readable stream: {exc}")
-    sys.exit(0)
-
-# Legacy shape: a bare stream. Readable here but NOT valid for a reader.
-sys.stderr.write(
-    "WARNING: /AA/Open is a bare stream with no /S. This extracts fine but Acrobat will "
-    "not execute it. Rebuild with pdf/build_pdf.py.\n"
-)
-try:
-    sys.stdout.buffer.write(bytes(open_action.read_bytes()))
-except Exception as exc:
-    sys.exit(f"/AA/Open is neither an action nor a stream: {exc}")
+sys.stdout.buffer.write(script_blob)

@@ -35,34 +35,39 @@ def main() -> None:
         n_pages = len(pdf.pages)
         checks.append(("pages", n_pages >= 18, f"{n_pages} pages"))
 
-        has_aa = "/AA" in pdf.Root
-        checks.append(("document actions", has_aa, "/AA present on catalog"))
+        # The script must NOT run on open. Three revisions that put a 943 KB script in the
+        # catalog open action crashed the viewer while opening the document; the revisions
+        # that opened fine had no open action at all. So the correct state is now the
+        # absence of both /OpenAction and /AA /Open.
+        checks.append(("no open action", "/OpenAction" not in pdf.Root,
+                       "/OpenAction absent" if "/OpenAction" not in pdf.Root
+                       else "/OpenAction present, crashes the viewer"))
+        checks.append(("no catalog /AA", "/AA" not in pdf.Root,
+                       "/AA absent" if "/AA" not in pdf.Root else "/AA present"))
 
-        aa = pdf.Root.get("/AA", {})
-        open_action = aa.get("/Open") if aa else None
+        # The kernel is now reached through the Format handler on the two mode fields, as a
+        # /JS array of [shared script stream, one-line call].
         script = b""
-        action_type = None
-        if open_action is not None:
-            try:
-                action_type = str(open_action.get("/S")) if "/S" in open_action else None
-            except Exception:
-                action_type = None
-            if action_type == "/JavaScript":
-                js = open_action.get("/JS")
-                if js is not None:
+        js_array_len = 0
+        for page in pdf.pages:
+            for a in page.obj.get("/Annots", []):
+                if "/AA" not in a or "/F" not in a.AA:
+                    continue
+                js = a.AA.F.get("/JS")
+                if isinstance(js, pikepdf.Array):
+                    js_array_len = len(js)
+                    first = js[0]
+                    if hasattr(first, "read_bytes"):
+                        script = bytes(first.read_bytes())
+                elif hasattr(js, "read_bytes"):
                     script = bytes(js.read_bytes())
-            else:
-                # Legacy bare-stream shape. Read it so the other checks still run, but the
-                # action-type check below will fail, which is correct: a reader would ignore
-                # a bare stream at /AA/Open.
-                try:
-                    script = bytes(open_action.read_bytes())
-                except Exception:
-                    script = b""
-        checks.append(("open action typed JavaScript", action_type == "/JavaScript",
-                       f"/S = {action_type}"))
+            if script:
+                break
+
+        checks.append(("run trigger is a JS array", js_array_len == 2,
+                       f"/JS array of {js_array_len} (script + call)"))
         checks.append(("embedded script", len(script) > 5000,
-                       f"{len(script)} bytes of JS in /AA/Open"))
+                       f"{len(script)} bytes of JS behind the Format handler"))
 
         has_kernel = b"buildEngine" in script and b"b64decode" in script
         checks.append(("kernel in script", has_kernel,

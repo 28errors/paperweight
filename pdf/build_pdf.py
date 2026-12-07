@@ -309,13 +309,19 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
     # is the difference between a verifiable claim and a plausible one.
     page_map: dict[str, int] = {}
 
-    for part in full_text:
+    # Page budget. The shipped file carried 8,000 story pages plus 86 weight pages, which is
+    # a 9 MB document. Readers have to build a page tree of that size before the first page
+    # paints, and the open-action crash made it hard to tell which of the two was at fault.
+    # 400 stories is enough to hold 420 retrieval passages' worth of text for a reader to
+    # turn to, and it keeps the file near 1 MB.
+    MAX_STORY_PAGES = 400
+    for part in full_text[:MAX_STORY_PAGES]:
         c.showPage()
         page_no += 1
         page_map[part["book"]] = page_no
-        c.setFont("Helvetica-Bold", 12)
         # The story id already carries its own namespace ("story000035"), so prefixing it
         # with 'pg' produced "pgstory000035". Gutenberg ids were bare numbers.
+        c.setFont("Helvetica-Bold", 12)
         c.drawString(lm, h - tm, part["book"])
         yy = h - tm - 10 * mm
 
@@ -431,15 +437,29 @@ ppwInit();
             S=pikepdf.Name("/JavaScript"),
             JS=script_stream,
         ))
-        # Catalog /OpenAction is the trigger PDFium honours. /AA/Open is an extension:
-        # Chromium installs it and never fires it, which is why the fields and buttons
-        # rendered correctly in Chrome while nothing ever ran. Both are written so every
-        # reader shares one file; llm.pdf and DoomPDF rely on the same key.
-        pdf.Root.OpenAction = js_action
-        pdf.Root.AA = pdf.make_indirect(pikepdf.Dictionary(Open=js_action))
+        # No /OpenAction, and no /AA /Open either.
+        #
+        # Three revisions shipped a 943 KB script on the open action and every one of them
+        # crashed the viewer while opening the document. A reader has to parse and run an
+        # open action synchronously before it paints anything, so the whole 943 KB kernel
+        # plus 587 KB of base64 weights had to be compiled before the first pixel appeared.
+        # The revisions that opened fine (7f0b3c6, b096575) had no open action at all, which
+        # is why the crash only started when the run trigger was added.
+        #
+        # The script is still in the file, as an indirect stream referenced by the Format
+        # handler below. PDFium loads a field's action on demand, when the reader commits the
+        # field, instead of at document open. Same bytes, same kernel, lazily.
+        run_trigger = pdf.make_indirect(pikepdf.Dictionary(
+            S=pikepdf.Name("/JavaScript"),
+            JS=script_stream,
+        ))
         # The run trigger. A text field's /AA /F handler is one of only two events PDFium
         # fires (the other is /OpenAction), so this is what lets the document work in a
         # browser. Typing in the field and pressing Enter commits it, which fires Format.
+        #
+        # /JS accepts an ARRAY of scripts, so both fields point at the same 943 KB stream
+        # object and only append the one-line call. The body is stored once in the file and
+        # compiled when the reader commits a field, not when the document opens.
         for fname, call in (("mode_ask", "ppwAsk"), ("mode_plain", "ppwGo")):
             added = [a for a in pdf.pages[0].obj.Annots
                      if str(a.get("/T")) == fname]
@@ -447,10 +467,50 @@ ppwInit();
                 a.AA = pdf.make_indirect(pikepdf.Dictionary(
                     F=pdf.make_indirect(pikepdf.Dictionary(
                         S=pikepdf.Name("/JavaScript"),
-                        JS=pdf.make_stream(f"{call}({max_new});".encode("utf-8")),
+                        JS=pdf.make_indirect(pikepdf.Array([
+                            script_stream,
+                            f"{call}({max_new});",
+                        ])),
                     ))
                 ))
         pdf.save(out, linearize=False)
+
+    # ---- post-build assertions -------------------------------------------------
+    # These exist because two defects shipped silently. pikepdf accepted
+    # `ap_stream.BBox = ...` and wrote nothing, producing an /AP stream with no /BBox, which
+    # is malformed and crashes PDFium. And a 943 KB /OpenAction crashed the viewer on open.
+    # A build that fails here never reaches a reader.
+    with pikepdf.open(out) as check:
+        problems = []
+
+        if "/OpenAction" in check.Root:
+            problems.append("/OpenAction present: a large open script crashes the viewer")
+
+        for page in check.pages:
+            for a in page.obj.get("/Annots", []):
+                if "/AP" not in a:
+                    continue
+                n = a.AP.get("/N")
+                if hasattr(n, "read_bytes"):
+                    name = str(a.get("/T"))
+                    if n.get("/BBox") is None:
+                        problems.append(f"{name}: /AP stream has no /BBox")
+                    if n.get("/Subtype") != "/Form":
+                        problems.append(f"{name}: /AP stream is not a /Form XObject")
+                    if n.get("/Resources") is None:
+                        problems.append(f"{name}: /AP stream has no /Resources")
+
+        # The run trigger must still resolve to real JavaScript.
+        fmt = [a for a in check.pages[0].obj.get("/Annots", [])
+               if "/AA" in a and "/F" in a.AA]
+        if len(fmt) < 2:
+            problems.append(f"only {len(fmt)} Format handlers, expected 2")
+
+        if problems:
+            raise SystemExit(
+                "build rejected, the PDF would crash a reader:\n  - "
+                + "\n  - ".join(problems)
+            )
 
 
     return {"pdf": str(out), "pages": page_no - 1, "b64_rows": len(rows),

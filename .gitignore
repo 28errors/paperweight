@@ -34,3 +34,9 @@ pdf/probe_*.pdf
 # one-page and probe extracts are diagnostics, not artifacts
 pdf/paperweight-p1.pdf
 pdf/paperweight-small.pdf
+
+# old PDF revisions extracted for bisecting, never committed
+rev/
+pwtest/
+web/_test_*.pdf
+web/_p_oa_*.pdf
