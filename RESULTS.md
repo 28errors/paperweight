@@ -134,18 +134,6 @@ PDF is slower than the browser; the browser number is a lower bound on how the P
 
 ---
 
-## Where it is compared to prior art
-
-`llm.pdf` by Evan Zhou runs a **135M parameter** model inside a PDF by compiling llama.cpp
-to asm.js. It is a larger model and a more capable one.
-
-This project is 552,480 parameters and **does not compile an existing runtime**. The
-transformer, the quantiser, the binary weight format, the byte decoder, the attention and
-feed-forward passes and the BM25 index are all written for this file. That is a smaller
-model and a larger amount of original code. Both statements are true, and the honest
-framing is that they made a different trade.
-
----
 
 ## Reproducing a run from nothing
 
