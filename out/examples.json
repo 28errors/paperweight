@@ -1,0 +1,172 @@
+[
+  {
+    "query": "little girl named lily",
+    "answered": true,
+    "ms": 1921,
+    "tokens": 42,
+    "candidates": 3,
+    "book": "story000021",
+    "para": 0,
+    "page": 111,
+    "score": 5.86,
+    "passage": "Once upon a time, a little girl named Mia was walking through the forest. As Mia walked, she hummed to herself, and smiled. Everything was so open and free! Suddenly, Mia heard a voice. \"Little girl, can you pass me an eye?\" Mia stopped and looked",
+    "answer": "around the forest and said,\" let's see what was happening? i will help me to do it.\" the said,\" no one. the little girl looked around and saw a"
+  },
+  {
+    "query": "the dog wanted to play",
+    "answered": true,
+    "ms": 1958,
+    "tokens": 42,
+    "candidates": 3,
+    "book": "story000028",
+    "para": 1,
+    "page": 118,
+    "score": 7.61,
+    "passage": "to go just yet. The owner became very impatient. He said, \"Come on, let's go! We don't have all day! The little dog still wouldn't budge. Finally, the owner suggested that they should play a game. The little dog liked that idea. He jumped up and",
+    "answer": "the boy saw a big, of and a man on the road. he looked at the boy and said,\" hello, i will be scared of the man,\" said the man."
+  },
+  {
+    "query": "once upon a time there was a little",
+    "answered": true,
+    "ms": 1648,
+    "tokens": 42,
+    "candidates": 3,
+    "book": "story000014",
+    "para": 0,
+    "page": 104,
+    "score": 6.38,
+    "passage": "Once upon a time, there was a little boy who loved going for a walk every day. He liked looking for little flags that were along the path. One day he found a lovely, pink flag that was blowing in the wind. He was so excited",
+    "answer": "to be brave and he was! the little boy was so surprised to hear them! she said to the. the was very excited to take the. she put it in the"
+  },
+  {
+    "query": "a boy found a magic box",
+    "answered": true,
+    "ms": 1694,
+    "tokens": 42,
+    "candidates": 3,
+    "book": "story000056",
+    "para": 0,
+    "page": 146,
+    "score": 8.94,
+    "passage": "Once upon a time, there was a little boy. He went into the park and he found an empty box. Inside the box was a key. He was so excited. He asked his mom what the key was for. His mom said, \"It looks like it",
+    "answer": ",\" said the. they decided to her, until they reached out to the box. they found the, so they decided to make a big mess. the"
+  },
+  {
+    "query": "the cat sat on the mat",
+    "answered": false,
+    "ms": 0,
+    "tokens": 0,
+    "candidates": 3,
+    "reason": "the document contains no passage about this (1 distinctive term matched)"
+  },
+  {
+    "query": "she was very sad and lonely",
+    "answered": true,
+    "ms": 1006,
+    "tokens": 28,
+    "candidates": 3,
+    "book": "story000104",
+    "para": 1,
+    "page": 194,
+    "score": 11.04,
+    "passage": "was sad and lonely. The little girl wanted to help the puppy, so she asked her parents if she could keep it. Her parents said yes and she was so excited. Every day the little girl and her puppy played together. She taught the puppy to",
+    "answer": "the park, and he was so proud of himself he could play together. every day she would go in the park and have an adventure."
+  },
+  {
+    "query": "he went to the park with his friend",
+    "answered": true,
+    "ms": 21,
+    "tokens": 0,
+    "candidates": 3,
+    "book": "story000026",
+    "para": 2,
+    "page": 116,
+    "score": 10.14,
+    "passage": "really special.\" She gave him a hug and said, \"You are a really good friend.\" Jack was happy that he helped his friend and they went off to play together.",
+    "answer": ""
+  },
+  {
+    "query": "the dragon was very big",
+    "answered": false,
+    "ms": 1,
+    "tokens": 0,
+    "candidates": 3,
+    "reason": "the document contains no passage about this (1 distinctive term matched)"
+  },
+  {
+    "query": "mom said it was time for bed",
+    "answered": true,
+    "ms": 14,
+    "tokens": 0,
+    "candidates": 3,
+    "book": "story000082",
+    "para": 2,
+    "page": 172,
+    "score": 8.44,
+    "passage": "The bed was so happy! It was like new again and this time it would stay beautiful forever.",
+    "answer": ""
+  },
+  {
+    "query": "they played in the snow all day",
+    "answered": true,
+    "ms": 1597,
+    "tokens": 42,
+    "candidates": 3,
+    "book": "story000039",
+    "para": 0,
+    "page": 129,
+    "score": 7.47,
+    "passage": "Once upon a time, there was a big machine. It was very tall and thick. The machine lived in a field where all the other animals played and had fun. One day, the machine wanted to join in and play. However, the other animals said he",
+    "answer": "could play with it. the were so excited! he with his own friends, but he didn't like to do anything. he had so much fun in the house he could not find it"
+  },
+  {
+    "query": "the little bird could not fly",
+    "answered": true,
+    "ms": 1785,
+    "tokens": 42,
+    "candidates": 3,
+    "book": "story000049",
+    "para": 0,
+    "page": 139,
+    "score": 11.21,
+    "passage": "Once upon a time, there was a bird whose wings were broken. It was very sad, for it could not fly. The bird's friends tried to help it, but nothing seemed to work. They thought it was just too sad. But then one day, something special",
+    "answer": "happened. she wanted to go and take a nap, but he couldn't get hurt him. he felt a and said,\" i don't worry, i can do something?\""
+  },
+  {
+    "query": "tom was scared of the dark",
+    "answered": true,
+    "ms": 1570,
+    "tokens": 42,
+    "candidates": 3,
+    "book": "story000068",
+    "para": 2,
+    "page": 158,
+    "score": 6.13,
+    "passage": "with a huge, dark storm cloud. It seemed to Tony that the cloud was getting bigger and the noise was getting more terrible by the second. Tony looked around for help, but all he saw were his scared friends. Suddenly the cloud started to move towards",
+    "answer": "the and he had to it. he had never seen anything in his hands, but he didn't like to find his. he had made sure, he had found something special."
+  },
+  {
+    "query": "i want to eat pizza",
+    "answered": false,
+    "ms": 0,
+    "tokens": 0,
+    "candidates": 3,
+    "reason": "the document contains no passage about this (1 distinctive term matched)"
+  },
+  {
+    "query": "alice was",
+    "answered": false,
+    "ms": 1,
+    "tokens": 0,
+    "candidates": 3,
+    "reason": "the document contains no passage about this (0 distinctive terms matched)"
+  },
+  {
+    "query": "quantum chromodynamics",
+    "answered": false,
+    "ms": 0,
+    "tokens": 0,
+    "candidates": 0,
+    "reason": "no passage in the document matched the question"
+  }
+]

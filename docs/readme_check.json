@@ -29,7 +29,7 @@
    ]
   ],
   "retrieval systems": [
-   6,
+   11,
    [
     "bm25",
     "retrieval",
@@ -37,8 +37,9 @@
    ]
   ],
   "RAG": [
-   1,
+   2,
    [
+    "citation",
     "retrieval-augmented"
    ]
   ],
@@ -92,7 +93,7 @@
    ]
   ],
   "testing": [
-   7,
+   8,
    [
     "check",
     "test",
@@ -109,5 +110,5 @@
   "'delve'/'crucial'/'seamless'": 0,
   "exclamation marks": 0
  },
- "words": 798
+ "words": 955
 }

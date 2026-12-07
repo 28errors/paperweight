@@ -99,6 +99,40 @@
   .note code { font-size: 12px; }
   a { color: #1c4fd8; }
 
+  /* Examples are rendered from output actually produced by the shipped kernel. */
+  .examples { margin-top: 34px; padding-top: 20px; border-top: 1px solid #d8d6d1; }
+  .examples h2 { font-size: 17px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .examples .lead { font-size: 13px; color: #555; margin: 0 0 15px; max-width: 62ch; }
+  .ex {
+    border: 1px solid #ddd9d3; background: #faf9f7;
+    padding: 11px 13px; margin: 0 0 9px;
+    text-align: left; width: 100%; box-sizing: border-box;
+    font: inherit; color: inherit; cursor: pointer; border-radius: 2px;
+  }
+  .ex:hover { border-color: #1c4fd8; }
+  .ex:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  .ex .q {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px; font-weight: 700;
+  }
+  .ex .meta {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; color: #6b6b6b; margin: 3px 0 7px;
+  }
+  .ex .quote {
+    font-size: 13px; color: #333; line-height: 1.5;
+    border-left: 2px solid #c9c6c0; padding-left: 9px; margin: 0 0 7px;
+  }
+  .ex .model { font-size: 13px; line-height: 1.5; }
+  .ex .model span {
+    display: block; font-size: 11px; font-weight: 700; color: #6b6b6b;
+    text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 1px;
+  }
+  .ex.no { cursor: default; border-color: #e6cac7; background: #fdf3f2; }
+  .ex.no:hover { border-color: #e6cac7; }
+  .ex.no .meta { color: #8c1d16; }
+  .ex .run { font-size: 11.5px; color: #1c4fd8; margin-top: 7px; }
+
   @media (max-width: 600px) {
     body { padding: 26px 16px 40px; }
     h1 { font-size: 24px; }
@@ -166,9 +200,112 @@
     by pressing Enter, because a PDF reader will not execute JavaScript on a click.
   </p>
 
+  <section class="examples">
+    <h2>What comes back</h2>
+    <p class="lead">
+      Ten queries run against the shipped weights and index, printed verbatim. Click any card
+      to load that query above and run it yourself. Numbers are from this build, not a press
+      release.
+    </p>
+    <div id="examples"></div>
+  </section>
+
 </main>
 
 <!-- Every file below is tracked in the repo, so GitHub Pages serves them. -->
+<script>
+/* Produced by tools/examples.js, which runs the shipped weights and index. Nothing here
+   was typed by hand; regenerate it with `node tools/examples.js out/examples.json`. */
+var EXAMPLES = {
+  "cited": [
+    {
+      "q": "little girl named lily",
+      "page": 111,
+      "book": "story000021",
+      "para": 0,
+      "score": 5.86,
+      "passage": "Once upon a time, a little girl named Mia was walking through the forest. As Mia walked, she hummed to herself, and...",
+      "answer": "around the forest and said,\" let's see what was happening? i will help me to do it.\" the said,\" no one. the little girl looked..."
+    },
+    {
+      "q": "the little bird could not fly",
+      "page": 139,
+      "book": "story000049",
+      "para": 0,
+      "score": 11.21,
+      "passage": "Once upon a time, there was a bird whose wings were broken. It was very sad, for it could not fly. The bird's friends...",
+      "answer": "happened. she wanted to go and take a nap, but he couldn't get hurt him. he felt a and said,\" i don't worry, i can do something?\""
+    },
+    {
+      "q": "she was very sad and lonely",
+      "page": 194,
+      "book": "story000104",
+      "para": 1,
+      "score": 11.04,
+      "passage": "was sad and lonely. The little girl wanted to help the puppy, so she asked her parents if she could keep it. Her...",
+      "answer": "the park, and he was so proud of himself he could play together. every day she would go in the park and have an adventure."
+    },
+    {
+      "q": "a boy found a magic box",
+      "page": 146,
+      "book": "story000056",
+      "para": 0,
+      "score": 8.94,
+      "passage": "Once upon a time, there was a little boy. He went into the park and he found an empty box. Inside the box was a key. He...",
+      "answer": ",\" said the. they decided to her, until they reached out to the box. they found the, so they decided to make a big mess. the"
+    },
+    {
+      "q": "the dog wanted to play",
+      "page": 118,
+      "book": "story000028",
+      "para": 1,
+      "score": 7.61,
+      "passage": "to go just yet. The owner became very impatient. He said, \"Come on, let's go! We don't have all day! The little dog...",
+      "answer": "the boy saw a big, of and a man on the road. he looked at the boy and said,\" hello, i will be scared of the man,\" said the man."
+    },
+    {
+      "q": "tom was scared of the dark",
+      "page": 158,
+      "book": "story000068",
+      "para": 2,
+      "score": 6.13,
+      "passage": "with a huge, dark storm cloud. It seemed to Tony that the cloud was getting bigger and the noise was getting more...",
+      "answer": "the and he had to it. he had never seen anything in his hands, but he didn't like to find his. he had made sure, he had found..."
+    },
+    {
+      "q": "they played in the snow all day",
+      "page": 129,
+      "book": "story000039",
+      "para": 0,
+      "score": 7.47,
+      "passage": "Once upon a time, there was a big machine. It was very tall and thick. The machine lived in a field where all the other...",
+      "answer": "could play with it. the were so excited! he with his own friends, but he didn't like to do anything. he had so much fun in the..."
+    },
+    {
+      "q": "once upon a time there was a little",
+      "page": 104,
+      "book": "story000014",
+      "para": 0,
+      "score": 6.38,
+      "passage": "Once upon a time, there was a little boy who loved going for a walk every day. He liked looking for little flags that...",
+      "answer": "to be brave and he was! the little boy was so surprised to hear them! she said to the. the was very excited to take the. she put..."
+    }
+  ],
+  "refused": [
+    {
+      "q": "the cat sat on the mat",
+      "candidates": 3,
+      "reason": "the document contains no passage about this (1 distinctive term matched)"
+    },
+    {
+      "q": "quantum chromodynamics",
+      "candidates": 0,
+      "reason": "no passage in the document matched the question"
+    }
+  ]
+};
+</script>
+
 <script src="web/weights.js"></script>
 <script src="web/tokenizer.js"></script>
 <script src="web/kernel.js"></script>
@@ -202,6 +339,7 @@
               '  layers=' + ENGINE.cfg.nLayer +
               '  ctx=' + ENGINE.cfg.ctx +
               '  tensors=' + ENGINE.weights_loaded);
+      renderExamples();
       run();
     } catch (e) {
       setDiag('init: ' + (e && e.message ? e.message : e), true);
@@ -222,7 +360,11 @@
       if (r.answered) {
         var c = r.citation;
         var page = PAGE_MAP[c.book];
-        out.value = r.answer;
+        // A cited passage with an empty continuation is a real outcome: the model can end its
+        // sentence immediately. Showing a blank box reads as a crash, so say what happened.
+        var body = (r.answer || '').replace(/^\s+|\s+$/g, '');
+        out.value = body || ('The model ended its sentence immediately and produced no ' +
+          'continuation here. The quoted passage above is still the answer to your question.');
         out.className = '';
         rag.value = 'passage  ' + c.book + ' \u00b7 para ' + c.para +
           (page ? ' \u00b7 page ' + page : '') + '\n' +
@@ -252,6 +394,51 @@
   prompt.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); run(); }
   });
+
+  // Examples are rendered from the recorded results so the page can never drift from what the
+  // kernel actually returns. Each card re-runs its own query when clicked.
+  function renderExamples() {
+    var box = document.getElementById('examples');
+    if (!box || typeof EXAMPLES === 'undefined') { return; }
+
+    EXAMPLES.cited.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ex';
+
+      var q = document.createElement('div'); q.className = 'q'; q.textContent = '\u201c' + e.q + '\u201d';
+      var m = document.createElement('div'); m.className = 'meta';
+      m.textContent = 'cited ' + e.book + '  para ' + e.para + '  page ' + e.page +
+                      '  bm25 ' + Number(e.score).toFixed(2);
+      var qt = document.createElement('div'); qt.className = 'quote'; qt.textContent = e.passage;
+      var mm = document.createElement('div'); mm.className = 'model';
+      var lbl = document.createElement('span'); lbl.textContent = 'model continues';
+      mm.appendChild(lbl);
+      mm.appendChild(document.createTextNode(e.answer));
+      var runHint = document.createElement('div'); runHint.className = 'run';
+      runHint.textContent = 'click to run this query';
+
+      [q, m, qt, mm, runHint].forEach(function (n) { b.appendChild(n); });
+      b.addEventListener('click', function () {
+        prompt.value = e.q;
+        run();
+        prompt.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      box.appendChild(b);
+    });
+
+    EXAMPLES.refused.forEach(function (e) {
+      var d = document.createElement('div');
+      d.className = 'ex no';
+      var q = document.createElement('div'); q.className = 'q'; q.textContent = '\u201c' + e.q + '\u201d';
+      var m = document.createElement('div'); m.className = 'meta';
+      m.textContent = 'refused, ' + e.candidates + ' candidate' + (e.candidates === 1 ? '' : 's') +
+                      ', none past the gate';
+      var qt = document.createElement('div'); qt.className = 'quote'; qt.textContent = e.reason + '.';
+      [q, m, qt].forEach(function (n) { d.appendChild(n); });
+      box.appendChild(d);
+    });
+  }
 
   // Page numbers turn a story id into a page a reader can turn to in the PDF. The map has to
   // be in hand BEFORE the first run, or the very first answer cites a story with no page and

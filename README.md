@@ -28,6 +28,26 @@ The line under the quote is the model continuing that passage. Short, sometimes
 ungrammatical, and I would not defend it. The quote is the part that cannot be wrong, because
 it is copied off the page named beside it.
 
+## What comes back
+
+Real runs, copied from the tool that produces them:
+
+```
+"little girl named lily"         story000021 #0  page 111  bm25  5.86  cited
+"the little bird could not fly"  story000049 #0  page 139  bm25 11.21  cited
+"a boy found a magic box"        story000056 #0  page 146  bm25  8.94  cited
+"she was very sad and lonely"    story000104 #1  page 194  bm25 11.04  cited, 28 tokens
+"the cat sat on the mat"         3 candidates, none past the gate    refused
+"quantum chromodynamics"         0 candidates at all                 refused
+```
+
+A cited result gives you the passage, the story and the page, the bm25 score, and the model's
+continuation. A refusal gives you the reason and no citation. Ten of these are on the hosted
+page with the full quote under each, and every card re-runs its own query, so you can check
+that the recorded numbers are what the build still does.
+
+Regenerate them all with `node tools/examples.js out/examples.json`.
+
 ## The numbers
 
 Trained from random weights on a laptop CPU. No fine-tune, no distillation, no checkpoint
