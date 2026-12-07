@@ -133,11 +133,38 @@
   .ex.no .meta { color: #8c1d16; }
   .ex .run { font-size: 11.5px; color: #1c4fd8; margin-top: 7px; }
 
+  /* Quick-run options under the input, so a visitor can interact without scrolling. */
+  .try { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0; align-items: center; }
+  .try .trylabel {
+    font-size: 11.5px; color: #6b6b6b; margin-right: 2px;
+  }
+  .try button {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; line-height: 1.3;
+    padding: 4px 9px;
+    background: #fff; color: #1a1a1a;
+    border: 1px solid #c9c6c0; border-radius: 2px;
+    cursor: pointer;
+  }
+  .try button:hover { border-color: #1c4fd8; color: #1c4fd8; }
+  .try button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  .try button[aria-pressed="true"] { border-color: #1c4fd8; color: #1c4fd8; background: #f4f7ff; }
+
   @media (max-width: 600px) {
     body { padding: 26px 16px 40px; }
     h1 { font-size: 24px; }
     .facts div { flex-direction: column; gap: 0; }
     .facts dt { flex: none; }
+    /* Eight stacked chips push the Answer box off the screen, so scroll them sideways. */
+    .try {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+    .try .trylabel { flex: 0 0 auto; }
+    .try button { flex: 0 0 auto; padding: 6px 11px; }
   }
 </style>
 </head>
@@ -179,6 +206,10 @@
     </button>
   </div>
 
+  <div class="try" id="tryRow">
+    <span class="trylabel">try one:</span>
+  </div>
+
   <label class="label" for="answer">Answer</label>
   <textarea id="answer" readonly aria-live="polite"></textarea>
 
@@ -203,9 +234,9 @@
   <section class="examples">
     <h2>What comes back</h2>
     <p class="lead">
-      Ten queries run against the shipped weights and index, printed verbatim. Click any card
-      to load that query above and run it yourself. Numbers are from this build, not a press
-      release.
+      Ten runs copied verbatim from the shipped weights and index: what a citation looks like,
+      what the passage and the continuation look like, and what a refusal looks like. Numbers
+      are from this build.
     </p>
     <div id="examples"></div>
   </section>
@@ -339,6 +370,7 @@ var EXAMPLES = {
               '  layers=' + ENGINE.cfg.nLayer +
               '  ctx=' + ENGINE.cfg.ctx +
               '  tensors=' + ENGINE.weights_loaded);
+      renderChips();
       renderExamples();
       run();
     } catch (e) {
@@ -372,6 +404,7 @@ var EXAMPLES = {
           'matched  ' + r.candidates + ' candidate' + (r.candidates === 1 ? '' : 's') +
           '\n\n' + c.text;
         setDiag('grounded  tokens=' + r.tokens + '  ms=' + dt);
+        if (typeof markChip === 'function') { markChip(q); }
       } else {
         var why = (r.reason || '').replace(/^the document/i, 'The document');
         out.value = 'No passage in this document answers that, so nothing was generated. ' +
@@ -394,9 +427,46 @@ var EXAMPLES = {
   prompt.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); run(); }
   });
+  // If the text no longer matches a chip, no chip should look selected.
+  prompt.addEventListener('input', function () {
+    var btns = document.querySelectorAll('#tryRow button');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-q') !== prompt.value) {
+        btns[i].setAttribute('aria-pressed', 'false');
+      }
+    }
+  });
 
   // Examples are rendered from the recorded results so the page can never drift from what the
   // kernel actually returns. Each card re-runs its own query when clicked.
+  // The quick options sit under the input: one click loads the query and runs it, no
+  // scrolling and no typing. The detailed cards further down keep the receipts.
+  function renderChips() {
+    var row = document.getElementById('tryRow');
+    if (!row || typeof EXAMPLES === 'undefined') { return; }
+
+    EXAMPLES.cited.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = e.q;
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('data-q', e.q);
+      b.addEventListener('click', function () {
+        prompt.value = e.q;
+        markChip(e.q);
+        run();
+      });
+      row.appendChild(b);
+    });
+  }
+
+  function markChip(q) {
+    var btns = document.querySelectorAll('#tryRow button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-q') === q ? 'true' : 'false');
+    }
+  }
+
   function renderExamples() {
     var box = document.getElementById('examples');
     if (!box || typeof EXAMPLES === 'undefined') { return; }
@@ -421,6 +491,7 @@ var EXAMPLES = {
       [q, m, qt, mm, runHint].forEach(function (n) { b.appendChild(n); });
       b.addEventListener('click', function () {
         prompt.value = e.q;
+        markChip(e.q);
         run();
         prompt.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
