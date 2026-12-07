@@ -7,27 +7,29 @@
    ]
   ],
   "PyTorch": [
-   6,
+   2,
    [
     "pytorch",
     "torch"
    ]
   ],
   "ML frameworks": [
-   3,
+   2,
    [
+    "framework",
     "pytorch"
    ]
   ],
   "model evaluation": [
-   7,
+   4,
    [
+    "evaluate",
     "held-out",
     "perplexity"
    ]
   ],
   "retrieval systems": [
-   12,
+   6,
    [
     "bm25",
     "retrieval",
@@ -35,32 +37,27 @@
    ]
   ],
   "RAG": [
-   6,
+   1,
    [
-    "citation",
-    "rag",
     "retrieval-augmented"
    ]
   ],
   "LLM": [
-   5,
+   1,
    [
-    "language model",
-    "transformer"
+    "language model"
    ]
   ],
   "prompt engineering": [
-   6,
+   2,
    [
-    "condition",
     "prompt"
    ]
   ],
   "APIs": [
-   8,
+   1,
    [
-    "api",
-    "fastapi"
+    "api"
    ]
   ],
   "cloud": [
@@ -71,36 +68,31 @@
    ]
   ],
   "distributed": [
-   3,
+   1,
    [
-    "distributed",
-    "queue"
+    "distributed"
    ]
   ],
   "performance": [
    1,
    [
-    "latency"
+    "performance"
    ]
   ],
   "observability": [
-   4,
+   1,
    [
-    "instrumented",
-    "metrics",
-    "observability",
-    "prometheus"
+    "observability"
    ]
   ],
   "data structures / algorithms": [
-   4,
+   1,
    [
-    "manifest",
     "quantisation"
    ]
   ],
   "testing": [
-   17,
+   7,
    [
     "check",
     "test",
@@ -117,5 +109,5 @@
   "'delve'/'crucial'/'seamless'": 0,
   "exclamation marks": 0
  },
- "words": 2500
+ "words": 798
 }
