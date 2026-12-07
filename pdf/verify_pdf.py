@@ -95,10 +95,17 @@ def main() -> None:
         checks.append(("text fields", {"prompt", "output", "diag"} <= fields,
                        f"found {sorted(fields)}"))
 
+        # The run trigger. A button widget cannot work in a browser: PDFium never runs
+        # JavaScript on a click, verified against a probe that tried button /A, button
+        # /AA /U, field /AA /K and field /AA /V, none of which fire. The only events that
+        # fire are the catalog /OpenAction and a text field's /AA /F, so the check below
+        # asserts the Format handler exists rather than counting buttons.
         btns = [a for p in pdf.pages for a in p.obj.get("/Annots", [])
                 if a.get("/FT") == "/Btn"]
-        checks.append(("button widget", len(btns) >= 1,
-                       f"{len(btns)} button annotations"))
+        fmt = [a for p in pdf.pages for a in p.obj.get("/Annots", [])
+               if "/AA" in a and "/F" in a.AA]
+        checks.append(("run trigger", len(fmt) >= 2,
+                       f"{len(fmt)} Format handlers (button widgets: {len(btns)})"))
 
     # Readable text layer: the weight pages must be extractable as text.
     reader = pypdf.PdfReader(str(pdf_path))

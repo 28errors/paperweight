@@ -18,6 +18,7 @@ import textwrap
 from pathlib import Path
 
 from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors as rl_colors
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -169,27 +170,37 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
     c.setFont("Helvetica-Bold", 9)
     c.drawString(lm, y, "Prompt")
     y -= 6 * mm
-    prompt_rect = (lm, y - 16 * mm, (w - 2 * lm) * 0.52, 16 * mm)
+    prompt_rect = (lm, y - 16 * mm, (w - 2 * lm) * 0.58, 16 * mm)
     c.acroForm.textfield(
-        name="prompt", tooltip="Type a few words, e.g. 'alice was'",
+        name="prompt", tooltip="Type a few words, e.g. 'alice was', then press Enter",
         x=prompt_rect[0], y=prompt_rect[1], width=prompt_rect[2], height=prompt_rect[3],
         borderWidth=1, fontSize=11, value="alice was",
         fieldFlags="multiline",
     )
-    # reportlab has no pushbutton, so it is drawn here and attached as a real
-    # widget annotation with a /A JavaScript action further down.
-    btn_rect = (lm + prompt_rect[2] + 8 * mm, prompt_rect[1] + 9 * mm,
-                30 * mm, 9 * mm)
-    btn2_rect = (lm + prompt_rect[2] + 8 * mm, prompt_rect[1] + 0 * mm,
-                 30 * mm, 8 * mm)
-    for rect, label, col in ((btn_rect, "Ask", (0.11, 0.31, 0.85)),
-                             (btn2_rect, "Plain", (0.42, 0.45, 0.52))):
+    # No button widgets. PDFium fires exactly two things in a document: the catalog
+    # /OpenAction and a text field's /AA /F (Format). It does not fire a button's /A, a
+    # button's /AA /U, a field's /AA /K or /AA /V, which is why every earlier build rendered
+    # its buttons and then did nothing when clicked. The run is triggered by the Format
+    # handler on the two mode fields below instead, so it works in the browser too.
+    mode_rects = []
+    for name, label, col in (("mode_ask", "Ask", (0.11, 0.31, 0.85)),
+                             ("mode_plain", "Plain", (0.42, 0.45, 0.52))):
+        ry = prompt_rect[1] + (8.5 * mm if name == "mode_ask" else 0)
+        rh = 8.0 * mm
+        rx = prompt_rect[0] + prompt_rect[2] + 8 * mm
+        rw = 30 * mm
+        mode_rects.append((name, rx, ry, rw, rh))
         c.setFillColorRGB(*col)
-        c.rect(rect[0], rect[1], rect[2], rect[3], stroke=0, fill=1)
+        c.rect(rx, ry, rw, rh, stroke=0, fill=1)
         c.setFillColorRGB(1, 1, 1)
-        c.setFont("Helvetica-Bold", 10)
-        c.drawCentredString(rect[0] + rect[2] / 2, rect[1] + 2.9 * mm, label)
+        c.setFont("Helvetica-Bold", 9)
+        c.drawCentredString(rx + rw / 2, ry + 2.6 * mm, label)
     c.setFillColorRGB(0, 0, 0)
+    c.setFont("Helvetica", 6.5)
+    c.drawString(lm, prompt_rect[1] - 4.2 * mm,
+                 "Type in the box and press Enter, or click in an Ask / Plain box and "
+                 "press Enter. Clicking the coloured labels alone does nothing: the reader "
+                 "does not run JavaScript on a click.")
 
     y = prompt_rect[1] - 8 * mm
     c.setFont("Helvetica-Bold", 9)
@@ -221,6 +232,22 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
         borderWidth=1, fontSize=7, value="not run",
         fieldFlags="multiline",
     )
+
+    # The two mode fields. They sit exactly over the coloured Ask / Plain labels, so a
+    # reader who clicks "Ask" lands in a text field. Pressing Enter commits it and fires
+    # /AA /F, which calls ppwAsk. A visible button widget cannot do this, because PDFium
+    # never runs JavaScript on a click.
+    #
+    # No fill: the widget's appearance is drawn on top of the page content, so a white fill
+    # would paint over the coloured labels underneath and the reader would see two blank
+    # white boxes instead of buttons.
+    for name, rx, ry, rw, rh in mode_rects:
+        c.acroForm.textfield(
+            name=name, tooltip="",
+            x=rx, y=ry, width=rw, height=rh,
+            borderWidth=0, fontSize=8, value="",
+            textColor=rl_colors.white, fillColor=None,
+        )
 
     c.setFont("Helvetica-Oblique", 7)
     c.drawString(lm, 14 * mm,
@@ -410,10 +437,19 @@ ppwInit();
         # reader shares one file; llm.pdf and DoomPDF rely on the same key.
         pdf.Root.OpenAction = js_action
         pdf.Root.AA = pdf.make_indirect(pikepdf.Dictionary(Open=js_action))
-        add_button(pdf, btn_rect, w, h, max_new, name="ask", label="Ask",
-                   call="ppwAsk")
-        add_button(pdf, btn2_rect, w, h, max_new, name="plain", label="Plain",
-                   call="ppwGo")
+        # The run trigger. A text field's /AA /F handler is one of only two events PDFium
+        # fires (the other is /OpenAction), so this is what lets the document work in a
+        # browser. Typing in the field and pressing Enter commits it, which fires Format.
+        for fname, call in (("mode_ask", "ppwAsk"), ("mode_plain", "ppwGo")):
+            added = [a for a in pdf.pages[0].obj.Annots
+                     if str(a.get("/T")) == fname]
+            for a in added:
+                a.AA = pdf.make_indirect(pikepdf.Dictionary(
+                    F=pdf.make_indirect(pikepdf.Dictionary(
+                        S=pikepdf.Name("/JavaScript"),
+                        JS=pdf.make_stream(f"{call}({max_new});".encode("utf-8")),
+                    ))
+                ))
         pdf.save(out, linearize=False)
 
 
