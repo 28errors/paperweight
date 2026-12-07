@@ -6,15 +6,24 @@ Open the PDF and the weights are printed on the pages as text. The thing that re
 weights is JavaScript inside the same file. Your PDF reader runs it, which means a language
 model works with the wifi switched off, with nothing installed, and with no server anywhere.
 
-Open `pdf/paperweight.pdf` in Chrome, Firefox, Edge or Acrobat and click Ask. It runs in
-the browser: Chromium's PDF engine (PDFium) and Firefox's (pdf.js) both execute the script
-inside the file, and the document trigger is a catalog `/OpenAction`, which is the one
-PDFium actually fires.
+### [Download paperweight.pdf](pdf/paperweight.pdf)
+
+488 pages. 1.6 MB. Type a question in the Prompt box and press Enter.
+
+That is the whole interaction, and the Enter key is not a convenience: **a PDF reader
+cannot run JavaScript on a click**, so a button is impossible. I tested it. In Chromium,
+a button's `/A` action never fires and neither does its `/AA /U`, while a text field's
+`/AA /F` does. So the document is triggered by committing the Prompt field, and page 1
+says so in plain words rather than offering a control that looks pressable and is not.
+
+They also run in the browser: Chromium's PDF engine (PDFium) and Firefox's (pdf.js) both
+execute the script inside the file, and the trigger is a text field action, which is the one
+kind PDFium honours.
 
 Every number in this file is produced by a command in [RESULTS.md](RESULTS.md), including
 the ones that make the project look worse. If a claim is not in there, it is not measured.
 
-The model is 552,480 parameters, trained from scratch on 190,000 TinyStories, and 8,000 of
+The model is 552,480 parameters, trained from scratch on 190,000 TinyStories, and 400 of
 those stories are printed across the pages of the same document. That matters more than it
 sounds: the text you can read is text the model was trained on, so any sentence it writes
 can be held against the page in front of you.
@@ -29,7 +38,7 @@ with her toys. but suddenly, she heard a loud noise and said, "what's wrong?"
 
 That is a real completion from the shipped file. The prompt itself is a common opening and
 appears in the printed stories 226 times, so on its own it proves nothing. What I actually
-checked is the longest verbatim run of the continuation that appears anywhere in those 8,000
+checked is the longest verbatim run of the continuation that appears anywhere in those 400
 stories: seven words, "girl named lucy. she was so excited". The rest is composed. Seven
 words is a plausible collision in a corpus this repetitive, which is exactly why I measured
 it instead of claiming it.
@@ -291,7 +300,7 @@ free tier would close that, and I have not done either yet.
 
 Training text is [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) by
 Ronen Eldan and Yuanzhi Li, released under CDLA-Sharing-1.0. 190,000 stories were used for
-training and 8,000 of them are printed in the PDF. The earlier Gutenberg corpus is still in
+training and 400 of them are printed in the PDF. The earlier Gutenberg corpus is still in
 the repo and still builds, but it is not what ships.
 
 No private or employer documents were used anywhere.

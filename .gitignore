@@ -40,3 +40,25 @@ rev/
 pwtest/
 web/_test_*.pdf
 web/_p_oa_*.pdf
+
+# root copies served by GitHub Pages, generated from pdf/ at build time
+/paperweight.pdf
+
+# probe PDFs are diagnostics
+web/probe_*.pdf
+pdf/probe_*.pdf
+
+# Tokenised corpora and raw source books. All regenerable with train/prepare_*.py and
+# tools/fetch_*.sh; 29 MB of the repository was these, which is not worth carrying.
+data/tokenized/*.npy
+data/pg*.txt
+data/pg*.txt.rejected
+
+# Earlier model exports, superseded by out/weights.js
+out/weights_v*_scratch.js
+out/weights_char.js
+
+# Copies of out/weights.js staged into the two consumers by tools/stage_web.sh.
+# All three were byte-identical; only out/weights.js is a source of truth.
+pdf/weights.js
+web/weights.js

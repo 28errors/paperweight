@@ -155,6 +155,10 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
         "Ask finds the passage in this document that answers your question and cites it.",
         "Plain just continues your text with no grounding, for comparison.",
         "",
+        "Type your question in the Prompt box and press Enter. That is the whole",
+        "interaction: a PDF reader cannot run JavaScript on a click, so there is no",
+        "button to press. Enter is the trigger.",
+        "",
         "Open this file in Chrome, Firefox or Edge. It runs offline: nothing",
         "here talks to a server, and nothing needs installing.",
         "",
@@ -198,9 +202,8 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
     c.setFillColorRGB(0, 0, 0)
     c.setFont("Helvetica", 6.5)
     c.drawString(lm, prompt_rect[1] - 4.2 * mm,
-                 "Type in the box and press Enter, or click in an Ask / Plain box and "
-                 "press Enter. Clicking the coloured labels alone does nothing: the reader "
-                 "does not run JavaScript on a click.")
+                 "Type in the Prompt box above and press Enter. The coloured labels are "
+                 "captions, not buttons: a PDF reader runs no JavaScript on a click.")
 
     y = prompt_rect[1] - 8 * mm
     c.setFont("Helvetica-Bold", 9)
@@ -453,14 +456,17 @@ ppwInit();
             S=pikepdf.Name("/JavaScript"),
             JS=script_stream,
         ))
-        # The run trigger. A text field's /AA /F handler is one of only two events PDFium
-        # fires (the other is /OpenAction), so this is what lets the document work in a
-        # browser. Typing in the field and pressing Enter commits it, which fires Format.
+        # The run trigger: /AA /F on the PROMPT field, which is the only thing a reader can
+        # actually reach. Verified by probe: a button's /A never fires in PDFium and neither
+        # does a button's /AA /U, so a clickable control is impossible in a browser PDF. What
+        # does fire is a text field's /AA /F, and /AA /K fires per keystroke.
         #
-        # /JS accepts an ARRAY of scripts, so both fields point at the same 943 KB stream
-        # object and only append the one-line call. The body is stored once in the file and
-        # compiled when the reader commits a field, not when the document opens.
-        for fname, call in (("mode_ask", "ppwAsk"), ("mode_plain", "ppwGo")):
+        # So the contract is: type your question, press Enter. No button to click, nothing to
+        # miss. /JS is an array of [shared 943 KB stream, one-line call], so the kernel is
+        # stored once and compiled when the reader commits the field, not when the document
+        # opens. Both entry points are attached so either field works.
+        for fname, call in (("prompt", "ppwAsk"), ("mode_ask", "ppwAsk"),
+                            ("mode_plain", "ppwGo")):
             added = [a for a in pdf.pages[0].obj.Annots
                      if str(a.get("/T")) == fname]
             for a in added:

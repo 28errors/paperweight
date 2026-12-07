@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>paperweight</title>
+<meta name="description" content="A 552,480-parameter language model trained from scratch on CPU, printed inside a single PDF. It runs in the PDF reader, offline.">
+<style>
+  body {
+    margin: 0;
+    padding: 48px 24px 72px;
+    background: #f2f1ee;
+    color: #111;
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 32px; margin: 0 0 28px; letter-spacing: -0.02em; }
+  p { margin: 0 0 16px; max-width: 60ch; }
+  .muted { color: #3d3d3d; }
+  .dl {
+    display: inline-block;
+    margin: 12px 0 22px;
+    padding: 13px 22px;
+    background: #1c4fd8;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    border-radius: 3px;
+  }
+  .dl:hover { background: #1741b4; }
+  .dl span { display: block; font-weight: 400; font-size: 13px; opacity: .85; margin-top: 2px; }
+  .note { font-size: 14px; color: #555; border-top: 1px solid #d8d6d1; padding-top: 16px; margin-top: 28px; }
+  a { color: #1c4fd8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>paperweight</h1>
+
+  <p>A 552,480-parameter language model printed inside a single PDF file.</p>
+
+  <p class="muted">
+    The weights are quantised to int8 and printed as base64 across 86 pages of the document.
+    The tokeniser, the forward pass and a BM25 retrieval index are embedded in that same file
+    as one ES5 script, so the model runs in the PDF reader, offline, with no server and no key.
+  </p>
+
+  <a class="dl" href="paperweight.pdf">Download paperweight.pdf
+    <span>488 pages, 1.6 MB</span></a>
+
+  <p class="muted">
+    Open it and type a question in the Prompt box, then press Enter. The document finds the
+    passage that answers it, quotes that passage, and refuses when nothing in it matches.
+  </p>
+
+  <p class="muted">
+    Enter rather than a click, because a PDF reader will not run JavaScript on a click. I
+    tested it: a button's action never fires in Chromium, while a text field's does. So the
+    document is triggered by committing the Prompt field and page 1 says so plainly.
+  </p>
+
+  <p class="note">
+    Source, results and the command behind every number:
+    <a href="https://github.com/28errors/paperweight">github.com/28errors/paperweight</a>
+  </p>
+</main>
+</body>
+</html>
