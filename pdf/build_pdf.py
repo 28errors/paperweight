@@ -179,7 +179,11 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
         name="prompt", tooltip="Type a few words, e.g. 'alice was', then press Enter",
         x=prompt_rect[0], y=prompt_rect[1], width=prompt_rect[2], height=prompt_rect[3],
         borderWidth=1, fontSize=11, value="alice was",
-        fieldFlags="multiline",
+        # NOT multiline. A multiline field (Ff bit 13) inserts a newline when Enter is
+        # pressed instead of committing the field, so /AA /F never fires and the run never
+        # starts. This single flag was the difference between a dead document and a working
+        # one.
+        fieldFlags="",
     )
     # No button widgets. PDFium fires exactly two things in a document: the catalog
     # /OpenAction and a text field's /AA /F (Format). It does not fire a button's /A, a
@@ -435,6 +439,24 @@ ppwInit();
         # nothing, because a reader looks for the /S subtype to decide what kind of action
         # it is. Earlier builds did exactly that and the only reason it went unnoticed is
         # that the extractor read the raw bytes instead of validating the structure.
+        # ---- make JavaScript-written values actually appear --------------------
+        # This is the bug that made the document look dead. Every field created by
+        # reportlab carries a static /AP appearance stream, and /NeedAppearances was unset.
+        # A reader paints a cached /AP and does NOT re-run it when JavaScript changes the
+        # field's /V, so the kernel could decode its weights, generate a whole answer, and
+        # write it into the field while the page kept showing the old pixels. The model
+        # worked and the document looked broken.
+        #
+        # Fix: drop the static /AP from every writable field and set /NeedAppearances, which
+        # tells the reader to build the appearance from /V and /DA each time. This is what
+        # the probe documents did, which is why their values appeared.
+        pdf.Root.AcroForm.NeedAppearances = True
+        for a in pdf.pages[0].obj.Annots:
+            if a.get("/FT") != pikepdf.Name("/Tx"):
+                continue
+            if "/AP" in a:
+                del a["/AP"]
+
         script_stream = pdf.make_indirect(pdf.make_stream(body.encode("utf-8")))
         js_action = pdf.make_indirect(pikepdf.Dictionary(
             S=pikepdf.Name("/JavaScript"),
@@ -456,27 +478,28 @@ ppwInit();
             S=pikepdf.Name("/JavaScript"),
             JS=script_stream,
         ))
-        # The run trigger: /AA /F on the PROMPT field, which is the only thing a reader can
-        # actually reach. Verified by probe: a button's /A never fires in PDFium and neither
-        # does a button's /AA /U, so a clickable control is impossible in a browser PDF. What
-        # does fire is a text field's /AA /F, and /AA /K fires per keystroke.
+        # The run trigger: /AA /F on the PROMPT field, which is what a reader can actually
+        # reach. Verified by probe: a button's /A never fires in PDFium and neither does a
+        # button's /AA /U. What does fire is a text field's /AA /F.
         #
-        # So the contract is: type your question, press Enter. No button to click, nothing to
-        # miss. /JS is an array of [shared 943 KB stream, one-line call], so the kernel is
-        # stored once and compiled when the reader commits the field, not when the document
-        # opens. Both entry points are attached so either field works.
-        for fname, call in (("prompt", "ppwAsk"), ("mode_ask", "ppwAsk"),
-                            ("mode_plain", "ppwGo")):
+        # /JS must be a SINGLE string or stream. PDFium does not execute a /JS ARRAY:
+        # a probe with /JS = [two short strings] left the field untouched, while the same
+        # logic as one stream fired immediately. The shipped build used an array of
+        # [943 KB kernel, one-line call] and ran nothing, which is why pressing Enter did
+        # nothing no matter how the widget was configured.
+        #
+        # So the kernel and the call are concatenated into one stream here.
+        # Only the prompt gets a handler. Attaching the kernel to three fields tripled the
+        # file to 2.9 MB, since each /JS stream is a separate copy of the 943 KB body.
+        for fname, call in (("prompt", "ppwAsk"),):
             added = [a for a in pdf.pages[0].obj.Annots
                      if str(a.get("/T")) == fname]
             for a in added:
+                handler = body + "\n" + f"{call}({max_new});\n"
                 a.AA = pdf.make_indirect(pikepdf.Dictionary(
                     F=pdf.make_indirect(pikepdf.Dictionary(
                         S=pikepdf.Name("/JavaScript"),
-                        JS=pdf.make_indirect(pikepdf.Array([
-                            script_stream,
-                            f"{call}({max_new});",
-                        ])),
+                        JS=pdf.make_stream(handler.encode("utf-8")),
                     ))
                 ))
         pdf.save(out, linearize=False)
@@ -506,11 +529,36 @@ ppwInit();
                     if n.get("/Resources") is None:
                         problems.append(f"{name}: /AP stream has no /Resources")
 
-        # The run trigger must still resolve to real JavaScript.
-        fmt = [a for a in check.pages[0].obj.get("/Annots", [])
-               if "/AA" in a and "/F" in a.AA]
-        if len(fmt) < 2:
-            problems.append(f"only {len(fmt)} Format handlers, expected 2")
+        # The run trigger must be a single stream. PDFium does not execute a /JS array.
+        fmt = []
+        for a in check.pages[0].obj.get("/Annots", []):
+            if "/AA" in a and "/F" in a.AA:
+                fmt.append(a)
+                js = a.AA.F.get("/JS")
+                if isinstance(js, pikepdf.Array):
+                    problems.append(
+                        f"{a.get('/T')}: /JS is an array, PDFium will not execute it")
+                elif not hasattr(js, "read_bytes"):
+                    problems.append(f"{a.get('/T')}: /JS is not a stream")
+        if len(fmt) < 1:
+            problems.append(f"only {len(fmt)} Format handlers, expected at least 1")
+
+        # The prompt must be single-line, or Enter inserts a newline instead of committing
+        # the field and the Format handler never runs.
+        for a in check.pages[0].obj.get("/Annots", []):
+            if str(a.get("/T")) == "prompt":
+                ff = int(a.get("/Ff", 0))
+                if ff & 4096:
+                    problems.append("prompt is multiline (Ff 4096): Enter will not commit it")
+
+        # Values written by JavaScript must be able to repaint. A static /AP on a writable
+        # field means the reader keeps painting the cached appearance and the generated text
+        # never appears, which looks exactly like a dead model.
+        if not check.Root.AcroForm.get("/NeedAppearances"):
+            problems.append("/NeedAppearances is not set: field values will not repaint")
+        for a in check.pages[0].obj.get("/Annots", []):
+            if a.get("/FT") == pikepdf.Name("/Tx") and "/AP" in a:
+                problems.append(f"{a.get('/T')}: static /AP blocks repainting of /V")
 
         if problems:
             raise SystemExit(

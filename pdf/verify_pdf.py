@@ -45,17 +45,18 @@ def main() -> None:
         checks.append(("no catalog /AA", "/AA" not in pdf.Root,
                        "/AA absent" if "/AA" not in pdf.Root else "/AA present"))
 
-        # The kernel is now reached through the Format handler on the two mode fields, as a
-        # /JS array of [shared script stream, one-line call].
+        # The kernel is reached through the Format handler on the prompt field, as a SINGLE
+        # stream. PDFium does not execute a /JS array, so an array here would silently run
+        # nothing, which is exactly the bug that made the document look dead.
         script = b""
-        js_array_len = 0
+        js_is_array = False
         for page in pdf.pages:
             for a in page.obj.get("/Annots", []):
                 if "/AA" not in a or "/F" not in a.AA:
                     continue
                 js = a.AA.F.get("/JS")
                 if isinstance(js, pikepdf.Array):
-                    js_array_len = len(js)
+                    js_is_array = True
                     first = js[0]
                     if hasattr(first, "read_bytes"):
                         script = bytes(first.read_bytes())
@@ -64,10 +65,29 @@ def main() -> None:
             if script:
                 break
 
-        checks.append(("run trigger is a JS array", js_array_len == 2,
-                       f"/JS array of {js_array_len} (script + call)"))
+        checks.append(("run trigger is one stream", not js_is_array and len(script) > 0,
+                       "single /JS stream" if not js_is_array else "/JS is an array, runs nothing"))
         checks.append(("embedded script", len(script) > 5000,
                        f"{len(script)} bytes of JS behind the Format handler"))
+
+        # Values written by JavaScript only repaint when the field has no static /AP and the
+        # form asks the reader to build appearances from /V.
+        checks.append(("NeedAppearances set",
+                       bool(pdf.Root.AcroForm.get("/NeedAppearances")),
+                       f"/NeedAppearances = {pdf.Root.AcroForm.get('/NeedAppearances')}"))
+        static_ap = [str(a.get("/T")) for a in pdf.pages[0].obj.get("/Annots", [])
+                     if a.get("/FT") == "/Tx" and "/AP" in a]
+        checks.append(("no static /AP on fields", not static_ap,
+                       "clean" if not static_ap else f"static /AP on {static_ap}"))
+
+        # A multiline field inserts a newline on Enter instead of committing, so its Format
+        # handler never fires.
+        multi = [str(a.get("/T")) for a in pdf.pages[0].obj.get("/Annots", [])
+                 if int(a.get("/Ff", 0)) & 4096]
+        prompt_multi = any(str(a.get("/T")) == "prompt" and int(a.get("/Ff", 0)) & 4096
+                           for a in pdf.pages[0].obj.get("/Annots", []))
+        checks.append(("prompt is single-line", not prompt_multi,
+                       "multiline, Enter will not commit" if prompt_multi else "single line"))
 
         has_kernel = b"buildEngine" in script and b"b64decode" in script
         checks.append(("kernel in script", has_kernel,
@@ -109,7 +129,7 @@ def main() -> None:
                 if a.get("/FT") == "/Btn"]
         fmt = [a for p in pdf.pages for a in p.obj.get("/Annots", [])
                if "/AA" in a and "/F" in a.AA]
-        checks.append(("run trigger", len(fmt) >= 2,
+        checks.append(("run trigger", len(fmt) >= 1,
                        f"{len(fmt)} Format handlers (button widgets: {len(btns)})"))
 
     # Readable text layer: the weight pages must be extractable as text.
