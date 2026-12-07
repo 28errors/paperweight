@@ -60,5 +60,3 @@ out/weights_char.js
 
 # Copies of out/weights.js staged into the two consumers by tools/stage_web.sh.
 # All three were byte-identical; only out/weights.js is a source of truth.
-pdf/weights.js
-web/weights.js
