@@ -152,8 +152,8 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
         "same PDF, quantised int8, and run through a transformer forward pass inside",
         "your PDF reader.",
         "",
-        "Ask finds the passage in this document that answers your question and cites it.",
-        "Plain just continues your text with no grounding, for comparison.",
+        "It searches the passages printed in this document for one that answers your",
+        "question, quotes it, and cites the story and page number so you can check it.",
         "",
         "Type your question in the Prompt box and press Enter. That is the whole",
         "interaction: a PDF reader cannot run JavaScript on a click, so there is no",
@@ -176,38 +176,31 @@ def build(weights_js: Path, kernel_js: Path, out: Path, max_new: int,
     y -= 6 * mm
     prompt_rect = (lm, y - 16 * mm, (w - 2 * lm) * 0.58, 16 * mm)
     c.acroForm.textfield(
-        name="prompt", tooltip="Type a few words, e.g. 'alice was', then press Enter",
+        name="prompt", tooltip="Type a few words, then press Enter",
         x=prompt_rect[0], y=prompt_rect[1], width=prompt_rect[2], height=prompt_rect[3],
-        borderWidth=1, fontSize=11, value="alice was",
+        borderWidth=1, fontSize=11,
+        # A default that actually retrieves. "alice was" was a good query for the old
+        # Gutenberg model, where "alice" was a distinctive word. On TinyStories it is not,
+        # so the gate filtered it out and the document opened onto a refusal. This default
+        # cites story000021 on page 111.
+        value="little girl named lily",
         # NOT multiline. A multiline field (Ff bit 13) inserts a newline when Enter is
         # pressed instead of committing the field, so /AA /F never fires and the run never
         # starts. This single flag was the difference between a dead document and a working
         # one.
         fieldFlags="",
     )
-    # No button widgets. PDFium fires exactly two things in a document: the catalog
-    # /OpenAction and a text field's /AA /F (Format). It does not fire a button's /A, a
-    # button's /AA /U, a field's /AA /K or /AA /V, which is why every earlier build rendered
-    # its buttons and then did nothing when clicked. The run is triggered by the Format
-    # handler on the two mode fields below instead, so it works in the browser too.
+    # No button widgets, and no fake ones either. PDFium never runs JavaScript on a click,
+    # so a drawn "Ask" label is a control that looks pressable and does nothing, which is
+    # worse than no control. The Format handler on the prompt is the trigger and the page
+    # says so.
     mode_rects = []
-    for name, label, col in (("mode_ask", "Ask", (0.11, 0.31, 0.85)),
-                             ("mode_plain", "Plain", (0.42, 0.45, 0.52))):
-        ry = prompt_rect[1] + (8.5 * mm if name == "mode_ask" else 0)
-        rh = 8.0 * mm
-        rx = prompt_rect[0] + prompt_rect[2] + 8 * mm
-        rw = 30 * mm
-        mode_rects.append((name, rx, ry, rw, rh))
-        c.setFillColorRGB(*col)
-        c.rect(rx, ry, rw, rh, stroke=0, fill=1)
-        c.setFillColorRGB(1, 1, 1)
-        c.setFont("Helvetica-Bold", 9)
-        c.drawCentredString(rx + rw / 2, ry + 2.6 * mm, label)
     c.setFillColorRGB(0, 0, 0)
     c.setFont("Helvetica", 6.5)
     c.drawString(lm, prompt_rect[1] - 4.2 * mm,
-                 "Type in the Prompt box above and press Enter. The coloured labels are "
-                 "captions, not buttons: a PDF reader runs no JavaScript on a click.")
+                 "Type in the Prompt box and press Enter. It runs on open too, so the boxes "
+                 "below are already filled. A PDF reader runs no JavaScript on a click, "
+                 "which is why there is no button.")
 
     y = prompt_rect[1] - 8 * mm
     c.setFont("Helvetica-Bold", 9)
@@ -405,7 +398,11 @@ function ppwAsk(n) {{
       ppwField('diag').value = 'cited  tokens=' + r.tokens +
         '  candidates=' + r.candidates + '  ms=' + dt;
     }} else {{
-      ppwField('output').value = 'I could not find this in the document. ' + r.reason + '.';
+      /* r.reason arrives lowercase ("the document contains no passage about this"), so
+         capitalise it rather than shipping "document. the document". */
+      var why = String(r.reason || '').replace(/^the document/i, 'The document');
+      ppwField('output').value = 'No passage in this document answers that, so nothing was ' +
+        'generated. ' + why + '.';
       ppwField('cited_source').value = '(nothing cited)';
       ppwField('diag').value = 'abstained  candidates=' + r.candidates + '  ms=' + dt;
     }}
