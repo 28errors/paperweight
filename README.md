@@ -7,7 +7,7 @@ same file, so the document runs the model itself. Wifi off, nothing installed, n
 
 **[Try it in your browser](https://28errors.github.io/paperweight/)** runs the same kernel
 against the same weights on a normal page, if you would rather not use a PDF reader.
-**[Download paperweight.pdf](pdf/paperweight.pdf)** is the pdf the model lives in itself, 488 pages, 1.6 MB.
+
 
 Training was on my Laptop , PyTorch 2.5.1 on my CPU, 14 threads. Inference ships no ML framework at all: the
 kernel is 19,461 bytes of hand written ES5, because a PDF reader has no typed arrays to lean
