@@ -32,16 +32,27 @@ def get_batch(data: np.ndarray, batch: int, ctx: int, gen: np.random.Generator):
 def evaluate(model: TinyGPT, data: np.ndarray, ctx: int, batches: int, batch: int,
              gen: np.random.Generator) -> dict:
     model.eval()
-    losses, correct, total = [], 0, 0
+    losses, correct, total, skipped = [], 0, 0, 0
     for _ in range(batches):
         x, y = get_batch(data, batch, ctx, gen)
         logits = model(x)
-        losses.append(F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1)).item())
+        loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1))
+        # Rare tokens can drive a single window's logits to infinity, and one such window makes
+        # the mean loss NaN while top-1 stays perfectly meaningful. Averaging over the finite
+        # batches and reporting how many were dropped is honest; reporting NaN is not.
+        if not torch.isfinite(loss):
+            skipped += 1
+            continue
+        losses.append(loss.item())
         correct += (logits.argmax(-1) == y).sum().item()
         total += y.numel()
     model.train()
+    if not losses:
+        return {"val_loss": float("nan"), "val_ppl": float("nan"), "val_top1": 0.0,
+                "skipped": skipped}
     mean = sum(losses) / len(losses)
-    return {"val_loss": mean, "val_ppl": math.exp(mean), "val_top1": correct / total}
+    return {"val_loss": mean, "val_ppl": math.exp(mean), "val_top1": correct / total,
+            "skipped": skipped}
 
 
 def main() -> None:
@@ -94,6 +105,14 @@ def main() -> None:
         resume_path = run_dir / name
         if args.resume and resume_path.exists():
             ck = torch.load(resume_path, map_location="cpu", weights_only=False)
+            # A rolling checkpoint is the first thing a diverged run poisons: every tensor goes
+            # NaN while the metadata still reports the last good val_loss. Check the weights, not
+            # the label, or resume continues the wreckage and looks like it is working.
+            if not all(torch.isfinite(v).all() for v in ck["state"].values()
+                       if hasattr(v, "numel")):
+                print(json.dumps({"skipping_checkpoint": str(resume_path),
+                                  "reason": "non-finite weights"}))
+                continue
             if ck["cfg"]["d_model"] != cfg.d_model or ck["cfg"]["n_layer"] != cfg.n_layer:
                 raise SystemExit(
                     f"cannot resume: {name} is d={ck['cfg']['d_model']} "
@@ -123,6 +142,7 @@ def main() -> None:
     # `best` was set during resume and must not be reset here.
     t_start = time.time()
     ema = None
+    nan_streak = 0
     for step in range(start_step + 1, args.steps + 1):
         lr = args.lr * min(step / max(args.warmup, 1), 1.0) if step <= args.warmup else \
             args.lr * 0.5 * (1 + math.cos(math.pi * (step - args.warmup) /
@@ -132,9 +152,32 @@ def main() -> None:
         x, y = get_batch(train_ids, args.batch, args.ctx, gen)
         logits = model(x)
         loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1))
+
+        # One bad batch used to be permanent. clip_grad_norm_ computes the total norm of the
+        # gradients, and if any of them is NaN the clip scale is NaN, which multiplies every
+        # gradient by NaN. From then on the weights are NaN, the loss is NaN, and the run keeps
+        # going while looking busy. So: skip the batch, and only give up if it happens three
+        # steps running, which means a real divergence rather than one pathological sample.
+        if not torch.isfinite(loss):
+            nan_streak += 1
+            print(json.dumps({"step": step, "skipped": "non-finite loss",
+                              "streak": nan_streak}), flush=True)
+            if nan_streak >= 3:
+                raise SystemExit("aborting: loss non-finite for 3 consecutive steps")
+            continue
+
         opt.zero_grad(set_to_none=True)
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        if not torch.isfinite(gnorm):
+            nan_streak += 1
+            print(json.dumps({"step": step, "skipped": "non-finite gradient",
+                              "streak": nan_streak}), flush=True)
+            opt.zero_grad(set_to_none=True)
+            if nan_streak >= 3:
+                raise SystemExit("aborting: gradients non-finite for 3 consecutive steps")
+            continue
+        nan_streak = 0
         opt.step()
         ema = loss.item() if ema is None else 0.98 * ema + 0.02 * loss.item()
 

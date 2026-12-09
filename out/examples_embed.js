@@ -1,88 +1,104 @@
 var EXAMPLES = {
   "cited": [
     {
-      "q": "little girl named lily",
-      "page": 111,
-      "book": "story000021",
-      "para": 0,
-      "score": 5.86,
-      "passage": "Once upon a time, a little girl named Mia was walking through the forest. As Mia walked, she hummed to herself, and...",
-      "answer": "around the forest and said,\" let's see what was happening? i will help me to do it.\" the said,\" no one. the little girl looked..."
+      "q": "what does Content-Type indicate",
+      "sec": "8.3",
+      "title": "Content-Type",
+      "page": 312,
+      "score": 12.95,
+      "quote": "The \"Content-Type\" header field indicates the media type of the associated representation: either the representation enclosed in the message content or the selected representation, as determined by the message semantics.",
+      "context": "The \"Content-Type\" header field indicates the media type of the associated representation: either the representation enclosed in the message content..."
     },
     {
-      "q": "the little bird could not fly",
-      "page": 139,
-      "book": "story000049",
-      "para": 0,
-      "score": 11.21,
-      "passage": "Once upon a time, there was a bird whose wings were broken. It was very sad, for it could not fly. The bird's friends...",
-      "answer": "happened. she wanted to go and take a nap, but he couldn't get hurt him. he felt a and said,\" i don't worry, i can do something?\""
+      "q": "which status code means not found",
+      "sec": "15.5.5",
+      "title": "404 Not Found",
+      "page": 350,
+      "score": 19.22,
+      "quote": "The 404 (Not Found) status code indicates that the origin server did not find a current representation for the target resource or is not willing to disclose that one exists.",
+      "context": "The 404 (Not Found) status code indicates that the origin server did not find a current representation for the target resource or is not willing to..."
     },
     {
-      "q": "she was very sad and lonely",
-      "page": 194,
-      "book": "story000104",
-      "para": 1,
-      "score": 11.04,
-      "passage": "was sad and lonely. The little girl wanted to help the puppy, so she asked her parents if she could keep it. Her...",
-      "answer": "the park, and he was so proud of himself he could play together. every day she would go in the park and have an adventure."
+      "q": "when is 403 Forbidden used",
+      "sec": "15.5.4",
+      "title": "403 Forbidden",
+      "page": 350,
+      "score": 32.04,
+      "quote": "The 403 (Forbidden) status code indicates that the server understood the request but refuses to fulfill it.",
+      "context": "The 403 (Forbidden) status code indicates that the server understood the request but refuses to fulfill it. A server that wishes to make public why..."
     },
     {
-      "q": "a boy found a magic box",
-      "page": 146,
-      "book": "story000056",
-      "para": 0,
-      "score": 8.94,
-      "passage": "Once upon a time, there was a little boy. He went into the park and he found an empty box. Inside the box was a key. He...",
-      "answer": ",\" said the. they decided to her, until they reached out to the box. they found the, so they decided to make a big mess. the"
+      "q": "how long should a client wait before retrying",
+      "sec": "15.6.4",
+      "title": "503 Service Unavailable",
+      "page": 352,
+      "score": 21.91,
+      "quote": "The server MAY send a Retry-After header field (Section 10.2.3) to suggest an appropriate amount of time for the client to wait before retrying the request. | *Note:* The existence of the 503 status code does not imply | that a...",
+      "context": "The 503 (Service Unavailable) status code indicates that the server is currently unable to handle the request due to a temporary overload or..."
     },
     {
-      "q": "the dog wanted to play",
-      "page": 118,
-      "book": "story000028",
-      "para": 1,
-      "score": 7.61,
-      "passage": "to go just yet. The owner became very impatient. He said, \"Come on, let's go! We don't have all day! The little dog...",
-      "answer": "the boy saw a big, of and a man on the road. he looked at the boy and said,\" hello, i will be scared of the man,\" said the man."
+      "q": "what is an idempotent method",
+      "sec": "9.2.2",
+      "title": "Idempotent Methods",
+      "page": 320,
+      "score": 18.8,
+      "quote": "A request method is considered \"idempotent\" if the intended effect on the server of multiple identical requests with that method is the same as the effect for a single such request.",
+      "context": "A request method is considered \"idempotent\" if the intended effect on the server of multiple identical requests with that method is the same as the..."
     },
     {
-      "q": "tom was scared of the dark",
-      "page": 158,
-      "book": "story000068",
-      "para": 2,
-      "score": 6.13,
-      "passage": "with a huge, dark storm cloud. It seemed to Tony that the cloud was getting bigger and the noise was getting more...",
-      "answer": "the and he had to it. he had never seen anything in his hands, but he didn't like to find his. he had made sure, he had found..."
+      "q": "what does 206 Partial Content mean",
+      "sec": "15.3.7",
+      "title": "206 Partial Content",
+      "page": 345,
+      "score": 26.38,
+      "quote": "The 206 (Partial Content) status code indicates that the server is successfully fulfilling a range request for the target resource by transferring one or more parts of the selected representation.",
+      "context": "The 206 (Partial Content) status code indicates that the server is successfully fulfilling a range request for the target resource by transferring..."
     },
     {
-      "q": "they played in the snow all day",
-      "page": 129,
-      "book": "story000039",
-      "para": 0,
-      "score": 7.47,
-      "passage": "Once upon a time, there was a big machine. It was very tall and thick. The machine lived in a field where all the other...",
-      "answer": "could play with it. the were so excited! he with his own friends, but he didn't like to do anything. he had so much fun in the..."
+      "q": "when is 304 Not Modified used",
+      "sec": "15.4.5",
+      "title": "304 Not Modified",
+      "page": 348,
+      "score": 25.27,
+      "quote": "The 304 (Not Modified) status code indicates that a conditional GET or HEAD request has been received and would have resulted in a 200 (OK) response if it were not for the fact that the condition evaluated to false.",
+      "context": "The 304 (Not Modified) status code indicates that a conditional GET or HEAD request has been received and would have resulted in a 200 (OK) response..."
     },
     {
-      "q": "once upon a time there was a little",
-      "page": 104,
-      "book": "story000014",
-      "para": 0,
-      "score": 6.38,
-      "passage": "Once upon a time, there was a little boy who loved going for a walk every day. He liked looking for little flags that...",
-      "answer": "to be brave and he was! the little boy was so surprised to hear them! she said to the. the was very excited to take the. she put..."
+      "q": "which methods are safe",
+      "sec": "9.2.1",
+      "title": "Safe Methods",
+      "page": 319,
+      "score": 15.62,
+      "quote": "Request methods are considered \"safe\" if their defined semantics are essentially read-only; i.e., the client does not request, and does not expect, any state change on the origin server as a result of applying a safe method to a...",
+      "context": "Request methods are considered \"safe\" if their defined semantics are essentially read-only; i.e., the client does not request, and does not expect,..."
+    },
+    {
+      "q": "what is the purpose of the Host header",
+      "sec": "7.2",
+      "title": "Host and :authority",
+      "page": 308,
+      "score": 12.15,
+      "quote": "The \"Host\" header field in a request provides the host and port information from the target URI, enabling the origin server to distinguish among resources while servicing requests for multiple host names.",
+      "context": "The \"Host\" header field in a request provides the host and port information from the target URI, enabling the origin server to distinguish among..."
+    },
+    {
+      "q": "what does the Vary header do",
+      "sec": "12.5.5",
+      "title": "Vary",
+      "page": 335,
+      "score": 12.03,
+      "quote": "An origin server SHOULD generate a Vary header field on a cacheable response when it wishes that response to be selectively reused for subsequent requests.",
+      "context": "2. To inform user agent recipients that this response was subject to content negotiation (Section 12) and a different representation might be sent in..."
     }
   ],
   "refused": [
     {
-      "q": "the cat sat on the mat",
-      "candidates": 3,
-      "reason": "the document contains no passage about this (1 distinctive term matched)"
+      "q": "how do i bake sourdough bread",
+      "reason": "no passage in the document matched the question"
     },
     {
-      "q": "quantum chromodynamics",
-      "candidates": 0,
-      "reason": "no passage in the document matched the question"
+      "q": "what is the capital of mongolia",
+      "reason": "the document contains no passage about this"
     }
   ]
 };

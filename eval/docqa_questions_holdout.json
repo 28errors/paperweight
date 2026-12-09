@@ -1,0 +1,42 @@
+{
+  "document": "RFC 9110, HTTP Semantics",
+  "note": "Second question set, written after the gate thresholds were tuned on eval/docqa_questions.json. None of these were used to pick a threshold, so the score here is the honest one. If it comes out much worse than 74%, the first number was fitting, not measuring.",
+  "answerable": [
+    { "q": "what is a resource",                        "accept": ["3.1"],     "quote_any": ["resource"] },
+    { "q": "what is a connection",                      "accept": ["3.3"],     "quote_any": ["connection"] },
+    { "q": "how are field lines combined",              "accept": ["5.2"],     "quote_any": ["combined", "comma"] },
+    { "q": "does the order of fields matter",           "accept": ["5.3"],     "quote_any": ["order"] },
+    { "q": "are there limits on how large a field can be", "accept": ["5.4"],  "quote_any": ["limit"] },
+    { "q": "what is message framing",                   "accept": ["6.1"],     "quote_any": ["framing", "message"] },
+    { "q": "what does content-encoding do",             "accept": ["8.4"],     "quote_any": ["coding", "compress"] },
+    { "q": "what does content-language mean",           "accept": ["8.5"],     "quote_any": ["language"] },
+    { "q": "what is content-location used for",         "accept": ["8.7"],     "quote_any": ["location", "uri"] },
+    { "q": "how is a request routed",                   "accept": ["7"],       "quote_any": ["route", "target", "request"] },
+    { "q": "when should a misdirected request be rejected", "accept": ["7.4"], "quote_any": ["misdirected", "authority"] },
+    { "q": "what is representation metadata",           "accept": ["8.2"],     "quote_any": ["metadata"] },
+    { "q": "what does the Expect header do",            "accept": ["10.1.1"],  "quote_any": ["expect"] },
+    { "q": "what does the Allow header say",            "accept": ["10.2.1"],  "quote_any": ["allow"] },
+    { "q": "what is an authentication scheme",          "accept": ["11.1"],    "quote_any": ["scheme", "authentication"] },
+    { "q": "what is proactive negotiation",             "accept": ["12.1"],    "quote_any": ["proactive", "select"] },
+    { "q": "what is reactive negotiation",              "accept": ["12.2"],    "quote_any": ["reactive", "select"] },
+    { "q": "what is the Accept-Charset header",         "accept": ["12.5.2"],  "quote_any": ["charset"] },
+    { "q": "what is a precondition",                    "accept": ["13.1"],    "quote_any": ["precondition"] },
+    { "q": "what is If-Modified-Since",                 "accept": ["13.1.3"],  "quote_any": ["modified"] },
+    { "q": "what are range units",                      "accept": ["14.1"],    "quote_any": ["unit", "range"] },
+    { "q": "what does 200 OK mean",                     "accept": ["15.3.1"],  "quote_any": ["ok", "success"] },
+    { "q": "what does 201 Created mean",                "accept": ["15.3.2"],  "quote_any": ["created"] },
+    { "q": "what does 300 Multiple Choices mean",       "accept": ["15.4.1"],  "quote_any": ["choices", "choice"] },
+    { "q": "what does 301 Moved Permanently mean",      "accept": ["15.4.2"],  "quote_any": ["permanent"] },
+    { "q": "what does 402 Payment Required mean",       "accept": ["15.5.3"],  "quote_any": ["payment"] }
+  ],
+  "unanswerable": [
+    "how do i install docker on ubuntu",
+    "what is the boiling point of water",
+    "who wrote hamlet",
+    "what is the gdp of brazil",
+    "how do i fix a leaky faucet",
+    "what is the speed of light",
+    "how many players are on a soccer team",
+    "how do i bake a chocolate cake"
+  ]
+}

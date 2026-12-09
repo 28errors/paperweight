@@ -1,0 +1,248 @@
+{
+ "document": "RFC 9110, HTTP Semantics",
+ "questions": {
+  "answerable": 26,
+  "unanswerable": 8
+ },
+ "right_section": 19,
+ "quote_contains_answer": 21,
+ "both": 19,
+ "correctly_refused": 8,
+ "wrongly_refused": 5,
+ "rows": [
+  {
+   "q": "what is a resource",
+   "section": "-",
+   "page": "-",
+   "score": 0,
+   "right_section": false,
+   "quote_contains_answer": false,
+   "refused": true
+  },
+  {
+   "q": "what is a connection",
+   "section": "7.6.1",
+   "page": 140,
+   "score": 5.91,
+   "right_section": false,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "how are field lines combined",
+   "section": "-",
+   "page": "-",
+   "score": 0,
+   "right_section": false,
+   "quote_contains_answer": false,
+   "refused": true
+  },
+  {
+   "q": "does the order of fields matter",
+   "section": "5.3",
+   "page": 132,
+   "score": 11.45,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "are there limits on how large a field can be",
+   "section": "-",
+   "page": "-",
+   "score": 0,
+   "right_section": false,
+   "quote_contains_answer": false,
+   "refused": true
+  },
+  {
+   "q": "what is message framing",
+   "section": "6.1",
+   "page": 135,
+   "score": 15.96,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what does content-encoding do",
+   "section": "8.4",
+   "page": 144,
+   "score": 13.62,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what does content-language mean",
+   "section": "8.5",
+   "page": 145,
+   "score": 17.62,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what is content-location used for",
+   "section": "8.7",
+   "page": 146,
+   "score": 13.43,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "how is a request routed",
+   "section": "-",
+   "page": "-",
+   "score": 0,
+   "right_section": false,
+   "quote_contains_answer": false,
+   "refused": true
+  },
+  {
+   "q": "when should a misdirected request be rejected",
+   "section": "-",
+   "page": "-",
+   "score": 0,
+   "right_section": false,
+   "quote_contains_answer": false,
+   "refused": true
+  },
+  {
+   "q": "what is representation metadata",
+   "section": "8.2",
+   "page": 143,
+   "score": 12.91,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what does the Expect header do",
+   "section": "10.1.1",
+   "page": 156,
+   "score": 10.73,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what does the Allow header say",
+   "section": "10.2.1",
+   "page": 158,
+   "score": 11.06,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what is an authentication scheme",
+   "section": "11.1",
+   "page": 159,
+   "score": 16.27,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what is proactive negotiation",
+   "section": "12.1",
+   "page": 162,
+   "score": 23.5,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what is reactive negotiation",
+   "section": "12.2",
+   "page": 163,
+   "score": 25.2,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what is the Accept-Charset header",
+   "section": "12.5.2",
+   "page": 164,
+   "score": 24.07,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what is a precondition",
+   "section": "15.5.13",
+   "page": 182,
+   "score": 9.03,
+   "right_section": false,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what is If-Modified-Since",
+   "section": "13.1.3",
+   "page": 168,
+   "score": 15.5,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what are range units",
+   "section": "14.1",
+   "page": 171,
+   "score": 17.37,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what does 200 OK mean",
+   "section": "15.3.1",
+   "page": 175,
+   "score": 22.89,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what does 201 Created mean",
+   "section": "15.3.2",
+   "page": 175,
+   "score": 28.01,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what does 300 Multiple Choices mean",
+   "section": "15.4.1",
+   "page": 178,
+   "score": 37.04,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what does 301 Moved Permanently mean",
+   "section": "15.4.2",
+   "page": 179,
+   "score": 42.16,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "what does 402 Payment Required mean",
+   "section": "15.5.3",
+   "page": 181,
+   "score": 48.7,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  }
+ ]
+}

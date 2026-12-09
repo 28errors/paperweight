@@ -1,0 +1,326 @@
+{
+ "document": "RFC 9110, HTTP Semantics",
+ "note": "Questions are hand-written in ordinary user phrasing, not scraped from headings. Expected sections are the ones that define the term; where an answer spans a section and its subsections the parent is accepted too. A quote counts only if it contains one of the listed keywords, so a right section with the wrong sentence does not score. Three questions are deliberately outside this document: Age is defined in RFC 9111, so citing anything here would be a false citation.",
+ "answerable": [
+  {
+   "q": "Which methods are safe?",
+   "accept": [
+    "9.2.1"
+   ],
+   "quote_any": [
+    "safe"
+   ]
+  },
+  {
+   "q": "What does the PUT method do?",
+   "accept": [
+    "9.3.4"
+   ],
+   "quote_any": [
+    "replace",
+    "create"
+   ]
+  },
+  {
+   "q": "When is the POST method used?",
+   "accept": [
+    "9.3.3"
+   ],
+   "quote_any": [
+    "process",
+    "send"
+   ]
+  },
+  {
+   "q": "What is the DELETE method supposed to do?",
+   "accept": [
+    "9.3.5"
+   ],
+   "quote_any": [
+    "remove",
+    "delete"
+   ]
+  },
+  {
+   "q": "Is HEAD different from GET?",
+   "accept": [
+    "9.3.2"
+   ],
+   "quote_any": [
+    "identical",
+    "same"
+   ]
+  },
+  {
+   "q": "What does the Accept header mean?",
+   "accept": [
+    "12.5.1"
+   ],
+   "quote_any": [
+    "media type"
+   ]
+  },
+  {
+   "q": "What is the If-None-Match header for?",
+   "accept": [
+    "13.1.2"
+   ],
+   "quote_any": [
+    "entity tag",
+    "etag"
+   ]
+  },
+  {
+   "q": "What is the Location header used for?",
+   "accept": [
+    "10.2.2"
+   ],
+   "quote_any": [
+    "uri",
+    "reference"
+   ]
+  },
+  {
+   "q": "What does the Vary header do?",
+   "accept": [
+    "12.5.5"
+   ],
+   "quote_any": [
+    "select",
+    "cache",
+    "representation"
+   ]
+  },
+  {
+   "q": "What is Content-Length?",
+   "accept": [
+    "8.6"
+   ],
+   "quote_any": [
+    "octet",
+    "length"
+   ]
+  },
+  {
+   "q": "What does the Accept-Encoding header mean?",
+   "accept": [
+    "12.5.3"
+   ],
+   "quote_any": [
+    "coding",
+    "compress"
+   ]
+  },
+  {
+   "q": "What is the purpose of the Range header?",
+   "accept": [
+    "14.2"
+   ],
+   "quote_any": [
+    "range",
+    "part"
+   ]
+  },
+  {
+   "q": "What does the User-Agent header contain?",
+   "accept": [
+    "10.1.5"
+   ],
+   "quote_any": [
+    "user agent",
+    "client"
+   ]
+  },
+  {
+   "q": "What does 404 Not Found mean?",
+   "accept": [
+    "15.5.5"
+   ],
+   "quote_any": [
+    "not found",
+    "not find"
+   ]
+  },
+  {
+   "q": "When is 500 Internal Server Error returned?",
+   "accept": [
+    "15.6.1"
+   ],
+   "quote_any": [
+    "unexpected"
+   ]
+  },
+  {
+   "q": "What does 401 Unauthorized mean?",
+   "accept": [
+    "15.5.2"
+   ],
+   "quote_any": [
+    "authenticat"
+   ]
+  },
+  {
+   "q": "When is 403 Forbidden used?",
+   "accept": [
+    "15.5.4"
+   ],
+   "quote_any": [
+    "forbidden",
+    "refus"
+   ]
+  },
+  {
+   "q": "What does 503 Service Unavailable indicate?",
+   "accept": [
+    "15.6.4"
+   ],
+   "quote_any": [
+    "temporar",
+    "unavailable"
+   ]
+  },
+  {
+   "q": "What is 409 Conflict?",
+   "accept": [
+    "15.5.10"
+   ],
+   "quote_any": [
+    "conflict"
+   ]
+  },
+  {
+   "q": "When is 412 Precondition Failed returned?",
+   "accept": [
+    "15.5.13"
+   ],
+   "quote_any": [
+    "precondition"
+   ]
+  },
+  {
+   "q": "How is a 304 Not Modified response used?",
+   "accept": [
+    "15.4.5"
+   ],
+   "quote_any": [
+    "conditional",
+    "modified"
+   ]
+  },
+  {
+   "q": "What does 206 Partial Content mean?",
+   "accept": [
+    "15.3.7"
+   ],
+   "quote_any": [
+    "range",
+    "part"
+   ]
+  },
+  {
+   "q": "What is content negotiation?",
+   "accept": [
+    "12",
+    "12.1",
+    "12.3"
+   ],
+   "quote_any": [
+    "negotiat",
+    "select"
+   ]
+  },
+  {
+   "q": "What does it mean for a method to be idempotent?",
+   "accept": [
+    "9.2.2"
+   ],
+   "quote_any": [
+    "same",
+    "idempotent"
+   ]
+  },
+  {
+   "q": "How does a proxy differ from a gateway?",
+   "accept": [
+    "3.7"
+   ],
+   "quote_any": [
+    "proxy",
+    "gateway"
+   ]
+  },
+  {
+   "q": "What is the Host header used for?",
+   "accept": [
+    "7.2"
+   ],
+   "quote_any": [
+    "host",
+    "authority"
+   ]
+  },
+  {
+   "q": "How long should a client wait before retrying?",
+   "accept": [
+    "10.2.3"
+   ],
+   "quote_any": [
+    "wait",
+    "retry"
+   ]
+  },
+  {
+   "q": "What is a trailer field?",
+   "accept": [
+    "6.5",
+    "6.5.1"
+   ],
+   "quote_any": [
+    "trailer"
+   ]
+  },
+  {
+   "q": "What does the Content-Type header field indicate?",
+   "accept": [
+    "8.3"
+   ],
+   "quote_any": [
+    "media type"
+   ]
+  },
+  {
+   "q": "What is an ETag?",
+   "accept": [
+    "8.8.3"
+   ],
+   "quote_any": [
+    "entity tag",
+    "validator",
+    "opaque"
+   ]
+  },
+  {
+   "q": "What is the Authorization header field used for?",
+   "accept": [
+    "11.6.2"
+   ],
+   "quote_any": [
+    "credential",
+    "authoriz"
+   ]
+  }
+ ],
+ "unanswerable": [
+  "How do I bake sourdough bread?",
+  "What is the population of Peru?",
+  "Who won the 2018 football World Cup?",
+  "How do I reverse a linked list in Python?",
+  "What is quantum entanglement?",
+  "What is the capital of Mongolia?",
+  "How much does a Tesla Model 3 cost?",
+  "What is the best pizza topping?",
+  "When was the Eiffel Tower built?",
+  "How do I change a car tyre?",
+  "What does the Age header indicate?"
+ ]
+}

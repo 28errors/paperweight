@@ -385,8 +385,56 @@ var PPW = (function () {
       rngState = (seed >>> 0) || 123456789;
     }
 
-    function sample(a, temperature, topK) {
-      var i, idx = [], n = a.length;
+    /* Apply the two anti-loop controls to a logit vector, in place.
+     *
+     * Repetition penalty: CTRL-style. A token that already appeared in the recent window has
+     * its logit pushed down either way, dividing when positive and multiplying when negative,
+     * so a token that is already likely becomes less likely without inverting the ranking of
+     * everything else.
+     *
+     * No-repeat n-gram: if the last n-1 tokens occurred earlier in the history, every token
+     * that followed them then is banned now. This is what kills phrase loops outright, which
+     * a penalty alone only discourages. Returns a ban mask or null.
+     */
+    function penalize(logits, ids, penalty, window, noRepeat) {
+      var i, j, k, n = logits.length;
+
+      if (penalty && penalty > 1) {
+        var from = ids.length - (window || 64);
+        if (from < 0) from = 0;
+        for (i = from; i < ids.length; i++) {
+          var t = ids[i];
+          if (t >= 0 && t < n) {
+            if (logits[t] > 0) logits[t] = logits[t] / penalty;
+            else logits[t] = logits[t] * penalty;
+          }
+        }
+      }
+
+      if (!noRepeat || noRepeat < 2) return null;
+      k = noRepeat - 1;
+      if (ids.length <= k) return null;
+
+      var ban = mkMat(n), hit = 0;
+      for (i = 0; i + k < ids.length; i++) {
+        var ok = 1;
+        for (j = 0; j < k; j++) {
+          if (ids[i + j] !== ids[ids.length - k + j]) { ok = 0; break; }
+        }
+        if (ok) {
+          var nxt = ids[i + k];
+          if (nxt >= 0 && nxt < n && !ban[nxt]) { ban[nxt] = 1; hit++; }
+        }
+      }
+      /* If the ban would remove every candidate, ignore it rather than return nothing. */
+      if (hit >= n) return null;
+      return ban;
+    }
+
+    /* Nucleus plus top-k sampling over one logit vector. topP of 0 or undefined disables the
+       nucleus cut, so a caller that only knows top-k behaves exactly as before. */
+    function sample(a, temperature, topK, topP, ban) {
+      var i, n = a.length;
       if (!temperature || temperature <= 0) return argmax(a);
 
       var maxv = -Infinity;
@@ -395,38 +443,51 @@ var PPW = (function () {
       for (i = 0; i < n; i++) { probs[i] = Math.exp((a[i] - maxv) / temperature); sum += probs[i]; }
       for (i = 0; i < n; i++) probs[i] /= sum;
 
-      if (topK && topK < n) {
-        var order = [];
-        for (i = 0; i < n; i++) order.push(i);
-        order.sort(function (x, y) { return probs[y] - probs[x]; });
-        var cut = probs[order[topK]];
-        var s2 = 0;
-        for (i = 0; i < n; i++) {
-          if (probs[i] < cut) probs[i] = 0;
-          s2 += probs[i];
-        }
-        for (i = 0; i < n; i++) probs[i] /= s2;
-      }
+      var order = [];
+      for (i = 0; i < n; i++) if (!ban || !ban[i]) order.push(i);
+      if (!order.length) for (i = 0; i < n; i++) order.push(i);
+      order.sort(function (x, y) { return probs[y] - probs[x]; });
 
-      var r = rand(), acc = 0;
-      for (i = 0; i < n; i++) {
-        acc += probs[i];
-        if (r <= acc) return i;
+      var limit = order.length;
+      if (topK && topK < limit) limit = topK;
+      if (topP && topP > 0) {
+        var acc2 = 0, k = 0;
+        while (k < limit) {
+          acc2 += probs[order[k]];
+          k++;
+          if (acc2 >= topP) break;
+        }
+        limit = k;                      /* smallest prefix of the ranked list that reaches topP */
       }
-      return n - 1;
+      if (limit < 1) limit = 1;
+
+      var kept = mkMat(limit), s2 = 0;
+      for (i = 0; i < limit; i++) { kept[i] = probs[order[i]]; s2 += kept[i]; }
+      var r = rand() * s2, acc = 0;
+      for (i = 0; i < limit; i++) {
+        acc += kept[i];
+        if (r <= acc) return order[i];
+      }
+      return order[limit - 1];
     }
 
     /* Generate. temperature <= 0 means greedy, which is what the parity tests use
        because they need determinism. The demo asks for 0.8 with top-k 8. */
-    function generate(prompt, maxNew, temperature, topK) {
+    function generate(prompt, maxNew, temperature, topK, opts) {
       reseed(0x5eed);                     // reproducible for a given prompt
+      opts = opts || {};
       var ids = encode(prompt), steps = 0, outIds = [];
       if (ids.length > ctx) ids = ids.slice(ids.length - ctx);
       while (steps < maxNew) {
         var logits = forward(ids);
-        var next = (temperature && temperature > 0)
-          ? sample(logits, temperature, topK || 0)
-          : argmax(logits);
+        var next;
+        if (temperature && temperature > 0) {
+          var ban = penalize(logits, ids, opts.repetitionPenalty, opts.penaltyWindow,
+                             opts.noRepeatNgram);
+          next = sample(logits, temperature, topK || 0, opts.topP || 0, ban);
+        } else {
+          next = argmax(logits);
+        }
         ids.push(next);
         if (ids.length > ctx) ids = ids.slice(ids.length - ctx);
         var ch = itos[next];
@@ -449,25 +510,33 @@ var PPW = (function () {
       nextLogits: function (text) { return forward(encode(text)); },
       /* one step from an existing id list, so a word-level caller can manage
          tokenisation itself instead of round-tripping through strings */
-      nextToken: function (ids, temperature, topK) {
+      nextToken: function (ids, temperature, topK, opts) {
+        opts = opts || {};
         var logits = forward(ids);
-        return (temperature && temperature > 0)
-          ? sample(logits, temperature, topK || 0)
-          : argmax(logits);
+        if (!(temperature && temperature > 0)) return argmax(logits);
+        var ban = penalize(logits, ids, opts.repetitionPenalty, opts.penaltyWindow,
+                           opts.noRepeatNgram);
+        return sample(logits, temperature, topK || 0, opts.topP || 0, ban);
       },
       /* Generate continuing from an explicit id list, used by grounded mode where
          the prompt is a retrieved passage rather than the user's words.
          Returns the raw token ids as well as text, because a word-level caller
          has to run them back through decode() to get spaces and punctuation
          attached correctly. Joining itos directly here produced "arenotatall". */
-      generateFromIds: function (ids, maxNew, temperature, topK) {
+      generateFromIds: function (ids, maxNew, temperature, topK, opts) {
         reseed(0x5eed);                     // reproducible for a given prompt
+        opts = opts || {};
         var cur = ids.slice(0), outIds = [], steps = 0;
         if (cur.length > ctx) cur = cur.slice(cur.length - ctx);
         while (steps < maxNew) {
-          var next = (temperature && temperature > 0)
-            ? sample(forward(cur), temperature, topK || 0)
-            : argmax(forward(cur));
+          var logits = forward(cur), next;
+          if (temperature && temperature > 0) {
+            var ban = penalize(logits, cur, opts.repetitionPenalty, opts.penaltyWindow,
+                               opts.noRepeatNgram);
+            next = sample(logits, temperature, topK || 0, opts.topP || 0, ban);
+          } else {
+            next = argmax(logits);
+          }
           cur.push(next);
           if (cur.length > ctx) cur = cur.slice(cur.length - ctx);
           var ch = itos[next];

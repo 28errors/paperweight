@@ -15,6 +15,17 @@ data/tokenized_word/*.npy
 data/tinystories/*.npy
 data/pg*.txt
 
+# The RFC corpus and its tokenised form. 524 MB of downloaded text plus 207 MB of .npy, none of
+# it needed to reproduce the build: tools/fetch_rfcs.py re-downloads the text and
+# train/prepare_corpus.py rebuilds the tokens. Committing it would put three quarters of a
+# gigabyte through git for no reason, and GitHub would reject the push anyway. The small
+# summary.json files are kept, because they are the record of what the run actually used.
+data/rfc_corpus/
+data/rfc_corpus/*.txt
+data/corpus/*.npy
+data/*.log
+out/weights_test.js
+
 # Build intermediates. The prose is already inside the built PDF, and both of these are
 # regenerated in minutes by train/build_index.py or train/build_index_tiny.py. 36 MB of
 # duplicated text in git buys nothing.

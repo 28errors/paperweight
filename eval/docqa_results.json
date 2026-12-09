@@ -1,0 +1,293 @@
+{
+ "document": "RFC 9110, HTTP Semantics",
+ "questions": {
+  "answerable": 31,
+  "unanswerable": 11
+ },
+ "right_section": 26,
+ "quote_contains_answer": 26,
+ "both": 23,
+ "correctly_refused": 11,
+ "wrongly_refused": 1,
+ "rows": [
+  {
+   "q": "Which methods are safe?",
+   "section": "9.2.1",
+   "page": 150,
+   "score": 15.62,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does the PUT method do?",
+   "section": "9.3.4",
+   "page": 153,
+   "score": 14.4,
+   "right_section": true,
+   "quote_contains_answer": false,
+   "refused": false
+  },
+  {
+   "q": "When is the POST method used?",
+   "section": "9.3.3",
+   "page": 152,
+   "score": 13.57,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What is the DELETE method supposed to do?",
+   "section": "9.3.5",
+   "page": 154,
+   "score": 16.73,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "Is HEAD different from GET?",
+   "section": "9.3.2",
+   "page": 152,
+   "score": 11.44,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does the Accept header mean?",
+   "section": "14.3",
+   "page": 173,
+   "score": 10.59,
+   "right_section": false,
+   "quote_contains_answer": false,
+   "refused": false
+  },
+  {
+   "q": "What is the If-None-Match header for?",
+   "section": "13.1.2",
+   "page": 168,
+   "score": 27.07,
+   "right_section": true,
+   "quote_contains_answer": false,
+   "refused": false
+  },
+  {
+   "q": "What is the Location header used for?",
+   "section": "10.2.2",
+   "page": 159,
+   "score": 11.59,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does the Vary header do?",
+   "section": "12.5.5",
+   "page": 166,
+   "score": 12.03,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What is Content-Length?",
+   "section": "8.6",
+   "page": 145,
+   "score": 13.23,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does the Accept-Encoding header mean?",
+   "section": "12.5.3",
+   "page": 165,
+   "score": 20.89,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What is the purpose of the Range header?",
+   "section": "14.3",
+   "page": 173,
+   "score": 10.11,
+   "right_section": false,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does the User-Agent header contain?",
+   "section": "10.1.5",
+   "page": 158,
+   "score": 18.45,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does 404 Not Found mean?",
+   "section": "15.5.5",
+   "page": 181,
+   "score": 33.86,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "When is 500 Internal Server Error returned?",
+   "section": "15.6.1",
+   "page": 183,
+   "score": 46.12,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does 401 Unauthorized mean?",
+   "section": "15.5.2",
+   "page": 180,
+   "score": 28.04,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "When is 403 Forbidden used?",
+   "section": "15.5.4",
+   "page": 181,
+   "score": 32.04,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does 503 Service Unavailable indicate?",
+   "section": "15.6.4",
+   "page": 183,
+   "score": 46.6,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What is 409 Conflict?",
+   "section": "15.5.10",
+   "page": 181,
+   "score": 31.03,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "When is 412 Precondition Failed returned?",
+   "section": "15.5.13",
+   "page": 182,
+   "score": 37.02,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "How is a 304 Not Modified response used?",
+   "section": "15.4.5",
+   "page": 179,
+   "score": 26.69,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does 206 Partial Content mean?",
+   "section": "15.3.7",
+   "page": 176,
+   "score": 26.38,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What is content negotiation?",
+   "section": "12",
+   "page": 162,
+   "score": 13.09,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What does it mean for a method to be idempotent?",
+   "section": "9.2.2",
+   "page": 151,
+   "score": 16.09,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "How does a proxy differ from a gateway?",
+   "section": "15.6.3",
+   "page": 183,
+   "score": 12.92,
+   "right_section": false,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What is the Host header used for?",
+   "section": "7.2",
+   "page": 139,
+   "score": 12.15,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "How long should a client wait before retrying?",
+   "section": "15.6.4",
+   "page": 183,
+   "score": 21.91,
+   "right_section": false,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What is a trailer field?",
+   "section": "-",
+   "page": "-",
+   "score": 0,
+   "right_section": false,
+   "quote_contains_answer": false,
+   "refused": true
+  },
+  {
+   "q": "What does the Content-Type header field indicate?",
+   "section": "8.3",
+   "page": 143,
+   "score": 18.09,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  },
+  {
+   "q": "What is an ETag?",
+   "section": "8.8.3",
+   "page": 149,
+   "score": 10.16,
+   "right_section": true,
+   "quote_contains_answer": false,
+   "refused": false
+  },
+  {
+   "q": "What is the Authorization header field used for?",
+   "section": "11.6.2",
+   "page": 161,
+   "score": 15.1,
+   "right_section": true,
+   "quote_contains_answer": true,
+   "refused": false
+  }
+ ]
+}

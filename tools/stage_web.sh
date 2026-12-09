@@ -32,12 +32,32 @@ PYEOF
 cp -f out/kernel.js out/tokenizer.js out/retrieval.js out/grounded.js web/
 # The same weights file the PDF embeds. Not a scratch checkpoint, not a different run.
 cp -f pdf/weights.js web/weights.js
+
+# The page markup itself. This was missing entirely: index.html at the repo root was three
+# revisions ahead of web/index.html, so the deployed demo had no example chips, the old
+# generation settings and the old max length while the PDF had all three. Two artifacts that
+# disagree, which is the exact bug this script exists to prevent.
+cp -f index.html web/index.html
+cp -f out/docqa.js web/docqa.js
+
+# The page map belongs to the build that just ran, not to a previous edition. It was left
+# stale once (8,000 nursery stories against an RFC document), and the site then cited pages
+# that did not contain the quote.
+"$PY" - <<'PYEOF'
+import json
+from pathlib import Path
+info = json.loads(Path("pdf/build_info.json").read_text())
+pm = info["page_map"]
+Path("web/page_map.json").write_text(json.dumps(pm, indent=0), encoding="utf-8")
+print(f"page map  {len(pm)} keys, {info['pages']} pages")
+PYEOF
 echo "staged:"
 ls -la web/*.js | awk '{printf "  %-28s %6.0f KiB\n", $9, $5/1024}'
 
 # Prove the two artifacts agree rather than assuming it.
-if cmp -s out/kernel.js web/kernel.js && cmp -s pdf/weights.js web/weights.js; then
-  echo "web matches the shipped PDF: kernel and weights identical"
+if cmp -s out/kernel.js web/kernel.js && cmp -s pdf/weights.js web/weights.js \
+   && cmp -s index.html web/index.html; then
+  echo "web matches the shipped PDF: kernel, weights and page identical"
 else
   echo "ERROR: web copy diverged from the PDF" >&2
   exit 1

@@ -88,6 +88,10 @@ if (process.argv[6] === 'twice') {
   // Simulate the reader typing: the load event already claimed the shipped prompt, so a
   // second call on the same text is correctly ignored. Change the text, then press Enter.
   if (process.argv[7]) store.prompt = process.argv[7];
+  // The PDF only generates on a second Enter that arrives more than 1.5s after the first, so
+  // that the open burst cannot trigger a five second generation. Wait like a person would.
+  const until = Date.now() + 1700;
+  while (Date.now() < until) { /* spin, this is a test harness */ }
   const t1 = Date.now();
   entry[ENTRY](N);
   const ms2 = Date.now() - t1;

@@ -1,262 +1,338 @@
 {
  "mode": "int8",
  "dtype": "i1",
- "n_params": 552480,
- "n_tensors": 38,
- "vocab_size": 2004,
- "blob_bytes": 587463,
+ "n_params": 1850368,
+ "n_tensors": 50,
+ "vocab_size": 8004,
+ "blob_bytes": 1970103,
  "cfg": {
-  "vocab_size": 2004,
-  "n_layer": 3,
-  "n_head": 6,
-  "d_model": 96,
+  "vocab_size": 8004,
+  "n_layer": 4,
+  "n_head": 8,
+  "d_model": 128,
   "ctx": 256,
   "ffn_mult": 4,
   "dropout": 0.0
  },
- "step": 1600,
- "val_loss": 2.7155186772346496,
+ "step": 6500,
+ "val_loss": 2.8042619585990907,
  "tensors": [
   {
    "name": "tok_emb",
    "shape": [
-    2004,
-    96
+    8004,
+    128
    ]
   },
   {
    "name": "pos_emb",
    "shape": [
     256,
-    96
+    128
    ]
   },
   {
    "name": "b0.ln1_w",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b0.ln1_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b0.attn_w",
    "shape": [
-    288,
-    96
+    384,
+    128
    ]
   },
   {
    "name": "b0.attn_b",
    "shape": [
-    288
+    384
    ]
   },
   {
    "name": "b0.proj_w",
    "shape": [
-    96,
-    96
+    128,
+    128
    ]
   },
   {
    "name": "b0.proj_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b0.ln2_w",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b0.ln2_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b0.ff1_w",
    "shape": [
-    384,
-    96
+    512,
+    128
    ]
   },
   {
    "name": "b0.ff1_b",
    "shape": [
-    384
+    512
    ]
   },
   {
    "name": "b0.ff2_w",
    "shape": [
-    96,
-    384
+    128,
+    512
    ]
   },
   {
    "name": "b0.ff2_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b1.ln1_w",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b1.ln1_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b1.attn_w",
    "shape": [
-    288,
-    96
+    384,
+    128
    ]
   },
   {
    "name": "b1.attn_b",
    "shape": [
-    288
+    384
    ]
   },
   {
    "name": "b1.proj_w",
    "shape": [
-    96,
-    96
+    128,
+    128
    ]
   },
   {
    "name": "b1.proj_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b1.ln2_w",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b1.ln2_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b1.ff1_w",
    "shape": [
-    384,
-    96
+    512,
+    128
    ]
   },
   {
    "name": "b1.ff1_b",
    "shape": [
-    384
+    512
    ]
   },
   {
    "name": "b1.ff2_w",
    "shape": [
-    96,
-    384
+    128,
+    512
    ]
   },
   {
    "name": "b1.ff2_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b2.ln1_w",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b2.ln1_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b2.attn_w",
    "shape": [
-    288,
-    96
+    384,
+    128
    ]
   },
   {
    "name": "b2.attn_b",
    "shape": [
-    288
+    384
    ]
   },
   {
    "name": "b2.proj_w",
    "shape": [
-    96,
-    96
+    128,
+    128
    ]
   },
   {
    "name": "b2.proj_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b2.ln2_w",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b2.ln2_b",
    "shape": [
-    96
+    128
    ]
   },
   {
    "name": "b2.ff1_w",
    "shape": [
-    384,
-    96
+    512,
+    128
    ]
   },
   {
    "name": "b2.ff1_b",
    "shape": [
-    384
+    512
    ]
   },
   {
    "name": "b2.ff2_w",
    "shape": [
-    96,
-    384
+    128,
+    512
    ]
   },
   {
    "name": "b2.ff2_b",
    "shape": [
-    96
+    128
+   ]
+  },
+  {
+   "name": "b3.ln1_w",
+   "shape": [
+    128
+   ]
+  },
+  {
+   "name": "b3.ln1_b",
+   "shape": [
+    128
+   ]
+  },
+  {
+   "name": "b3.attn_w",
+   "shape": [
+    384,
+    128
+   ]
+  },
+  {
+   "name": "b3.attn_b",
+   "shape": [
+    384
+   ]
+  },
+  {
+   "name": "b3.proj_w",
+   "shape": [
+    128,
+    128
+   ]
+  },
+  {
+   "name": "b3.proj_b",
+   "shape": [
+    128
+   ]
+  },
+  {
+   "name": "b3.ln2_w",
+   "shape": [
+    128
+   ]
+  },
+  {
+   "name": "b3.ln2_b",
+   "shape": [
+    128
+   ]
+  },
+  {
+   "name": "b3.ff1_w",
+   "shape": [
+    512,
+    128
+   ]
+  },
+  {
+   "name": "b3.ff1_b",
+   "shape": [
+    512
+   ]
+  },
+  {
+   "name": "b3.ff2_w",
+   "shape": [
+    128,
+    512
+   ]
+  },
+  {
+   "name": "b3.ff2_b",
+   "shape": [
+    128
    ]
   }
  ]

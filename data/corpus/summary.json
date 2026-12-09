@@ -1,0 +1,14 @@
+{
+ "source": "8,939 RFC documents",
+ "vocab_size": 8004,
+ "documents_train": 8760,
+ "documents_val": 179,
+ "train_tokens": 101440145,
+ "val_tokens": 1994251,
+ "train_oov_rate": 0.0423,
+ "val_oov_rate": 0.0446,
+ "steps_per_pass": 6191.0,
+ "hours_per_pass_at_25M_tok_h": 4.1,
+ "split": "by document, every 50th held out",
+ "disk_mb": 207.0
+}

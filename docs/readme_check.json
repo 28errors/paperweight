@@ -1,7 +1,7 @@
 {
  "present": {
   "Python": [
-   5,
+   7,
    [
     "python"
    ]
@@ -23,13 +23,12 @@
   "model evaluation": [
    4,
    [
-    "evaluate",
     "held-out",
     "perplexity"
    ]
   ],
   "retrieval systems": [
-   11,
+   6,
    [
     "bm25",
     "retrieval",
@@ -37,26 +36,26 @@
    ]
   ],
   "RAG": [
-   2,
+   1,
    [
-    "citation",
     "retrieval-augmented"
    ]
   ],
   "LLM": [
-   1,
+   2,
    [
-    "language model"
+    "language model",
+    "transformer"
    ]
   ],
   "prompt engineering": [
-   2,
+   1,
    [
     "prompt"
    ]
   ],
   "APIs": [
-   1,
+   3,
    [
     "api"
    ]
@@ -87,13 +86,14 @@
    ]
   ],
   "data structures / algorithms": [
-   1,
+   2,
    [
+    "algorithm",
     "quantisation"
    ]
   ],
   "testing": [
-   8,
+   9,
    [
     "check",
     "test",
@@ -110,5 +110,5 @@
   "'delve'/'crucial'/'seamless'": 0,
   "exclamation marks": 0
  },
- "words": 955
+ "words": 1368
 }

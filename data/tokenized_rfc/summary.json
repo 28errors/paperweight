@@ -1,0 +1,11 @@
+{
+ "source": "RFC 9110, HTTP Semantics",
+ "vocab_size": 4000,
+ "rows_kept_from_stories": 2004,
+ "rows_added_from_rfc": 1996,
+ "train_tokens": 98470,
+ "val_tokens": 5854,
+ "out_of_vocabulary_rate": 0.0189,
+ "steps_per_pass": 6.0,
+ "split": "by section, every 20th held out"
+}

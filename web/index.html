@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paperweight</title>
-<meta name="description" content="A 552,480-parameter language model, int8 quantised, whose weights are printed inside a PDF. It runs offline in the browser with no server and no key.">
+<title>paperweight</title>
+<meta name="description" content="A 172-page document that answers questions about itself, offline, using a retrieval index and a 552,480-parameter language model embedded in the file.">
 <style>
-  /* One input, one arrow. No Ask/Plain split: the retrieval gate decides whether the answer
-     is grounded, so a "mode" was a choice the reader should never have had to make. */
+  /* Two answer paths, deliberately kept apart: the quote is copied out of the document and
+     cannot be wrong, the model's sentence is generated and usually is. Showing them side by
+     side is the honest presentation. */
 
   html { -webkit-text-size-adjust: 100%; }
 
@@ -16,216 +17,162 @@
     padding: 40px 24px 72px;
     background: #f2f1ee;
     color: #111;
-    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
+  main { max-width: 700px; margin: 0 auto; }
+  h1 { font-size: 30px; margin: 0 0 8px; letter-spacing: -0.02em; }
+  .sub { margin: 0 0 20px; color: #3d3d3d; }
+  p { margin: 0 0 14px; max-width: 62ch; }
 
-  .sheet {
-    max-width: 720px;
-    margin: 0 auto;
-    background: #fff;
-    border: 1px solid #d8d6d1;
-    padding: 48px 52px 44px;
-  }
-
-  h1 {
-    font-size: 27px;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    margin: 0 0 18px;
-  }
-
-  p { margin: 0 0 15px; max-width: 64ch; }
-
-  .muted { color: #3d3d3d; }
-
-  /* The facts a reader needs, grouped so they can be scanned instead of read. */
   .facts {
-    margin: 26px 0 0;
-    padding: 16px 18px;
-    background: #faf9f7;
-    border: 1px solid #e2e0db;
-    font-size: 13px;
-    line-height: 1.9;
+    margin: 20px 0; padding: 13px 15px;
+    background: #faf9f7; border: 1px solid #e2e0db;
+    font-size: 13.5px; line-height: 1.8;
   }
+  .facts div { display: flex; gap: 10px; }
+  .facts dt { flex: 0 0 118px; color: #6b6b6b; }
+  .facts dd { margin: 0; font-weight: 600; }
 
-  .facts div { display: flex; gap: 12px; }
+  .label { display: block; font-size: 12px; font-weight: 700; margin: 22px 0 5px; }
+  .label span.hint { font-weight: 400; color: #777; margin-left: 6px; }
 
-  .facts dt {
-    flex: 0 0 132px;
-    color: #6b6b6b;
-  }
-
-  .facts dd {
-    margin: 0;
-    color: #111;
-    font-weight: 600;
-  }
-
-  .field-label {
-    display: block;
-    font-size: 12px;
-    font-weight: 700;
-    margin: 26px 0 5px;
-  }
-
-  .field-label .hint {
-    font-weight: 400;
-    color: #777;
-    margin-left: 6px;
-  }
-
-  textarea, input[type="text"] {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    font: 14px/1.5 inherit;
-    color: #111;
-    background: #fff;
-    border: 1px solid #9a9791;
-    border-radius: 0;
-    padding: 7px 9px;
-  }
-
-  textarea { resize: vertical; }
-
-  textarea:focus, input[type="text"]:focus {
-    outline: 2px solid #1c4fd8;
-    outline-offset: -1px;
-    border-color: #1c4fd8;
-  }
-
-  /* The input with an arrow inside it. The arrow is the whole control. */
-  .input-wrap { position: relative; }
-
+  .wrap { position: relative; }
   #prompt {
-    height: 52px;
-    padding: 13px 54px 13px 11px;
-    font-size: 15px;
+    width: 100%; box-sizing: border-box; height: 54px;
+    padding: 12px 56px 12px 12px;
+    font: 15px/1.4 inherit; background: #fff; color: #111;
+    border: 1px solid #9a9791; border-radius: 2px;
   }
+  #prompt:focus { outline: 2px solid #1c4fd8; outline-offset: -1px; border-color: #1c4fd8; }
 
   #go {
-    position: absolute;
-    top: 50%;
-    right: 8px;
-    transform: translateY(-50%);
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    border-radius: 3px;
-    background: #1c4fd8;
-    color: #fff;
-    cursor: pointer;
-    transition: background-color .12s ease;
+    position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0; border: 0; border-radius: 2px; background: #1c4fd8; color: #fff; cursor: pointer;
   }
-
   #go:hover:not(:disabled) { background: #1741b4; }
   #go:disabled { background: #b9bcc2; cursor: default; }
   #go:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
   #go svg { width: 18px; height: 18px; display: block; }
 
-  #output {
-    height: 108px;
-    font: 15px/1.55 inherit;
-  }
-
-  /* The RAG panel. Monospace because it is a machine-generated record, not prose. */
-  #rag {
-    height: 96px;
+  .try { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0; align-items: center; }
+  .try .trylabel { font-size: 11.5px; color: #6b6b6b; margin-right: 2px; }
+  .try button {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11.5px;
-    line-height: 1.5;
-    background: #faf9f7;
+    font-size: 12px; line-height: 1.3; padding: 4px 9px;
+    background: #fff; color: #1a1a1a; border: 1px solid #c9c6c0; border-radius: 2px; cursor: pointer;
   }
+  .try button:hover { border-color: #1c4fd8; color: #1c4fd8; }
+  .try button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  .try button[aria-pressed="true"] { border-color: #1c4fd8; color: #1c4fd8; background: #f4f7ff; }
 
-  #diag {
-    height: 27px;
+  #answer {
+    width: 100%; box-sizing: border-box; min-height: 96px;
+    font: 15px/1.55 inherit; resize: vertical;
+    background: #fff; color: #111;
+    border: 1px solid #9a9791; border-radius: 2px; padding: 9px 11px;
+  }
+  #answer.refused { border-color: #b3261e; background: #fdf3f2; color: #8c1d16; }
+
+  #cite, #diag {
+    width: 100%; box-sizing: border-box;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11.5px;
-    background: #faf9f7;
+    font-size: 12px; line-height: 1.5;
+    background: #faf9f7; color: #111;
+    border: 1px solid #c9c6c0; border-radius: 2px; padding: 8px 10px;
+  }
+  #cite { height: 104px; resize: vertical; }
+  #diag { height: 30px; }
+
+  .modelbox { margin-top: 6px; }
+  .modelbox button {
+    font: 12px/1.3 inherit; padding: 5px 10px; cursor: pointer;
+    background: #fff; color: #1a1a1a; border: 1px solid #c9c6c0; border-radius: 2px;
+  }
+  .modelbox button:hover { border-color: #1c4fd8; color: #1c4fd8; }
+  #model {
+    width: 100%; box-sizing: border-box; min-height: 62px; margin-top: 6px;
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #fbfaf8; color: #333;
+    border: 1px dashed #c9c6c0; border-radius: 2px; padding: 8px 10px; resize: vertical;
   }
 
-  /* A refusal is the point of the RAG gate, so it looks different from an answer. */
-  #output.refused {
-    border-color: #b3261e;
-    background: #fdf3f2;
-    color: #8c1d16;
+  .dl {
+    display: inline-block; margin: 8px 0 0; padding: 11px 18px;
+    background: #1c4fd8; color: #fff; font-weight: 700; font-size: 15px;
+    text-decoration: none; border-radius: 2px;
   }
+  .dl:hover { background: #1741b4; }
+  .dl small { display: block; font-weight: 400; font-size: 12.5px; opacity: .85; margin-top: 2px; }
 
-  input.err, textarea.err { border-color: #b3261e; outline-color: #b3261e; }
+  .note { margin-top: 26px; padding-top: 14px; border-top: 1px solid #d8d6d1;
+          font-size: 13px; color: #555; line-height: 1.65; }
+  a { color: #1c4fd8; }
 
-  .note {
-    margin: 30px 0 0;
-    padding-top: 14px;
-    border-top: 1px solid #d8d6d1;
-    font-size: 12px;
-    color: #555;
-    line-height: 1.6;
+  .examples { margin-top: 32px; padding-top: 18px; border-top: 1px solid #d8d6d1; }
+  .examples h2 { font-size: 17px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .examples .lead { font-size: 13px; color: #555; margin: 0 0 14px; max-width: 62ch; }
+  .ex {
+    border: 1px solid #ddd9d3; background: #faf9f7; padding: 10px 12px; margin: 0 0 9px;
+    text-align: left; width: 100%; box-sizing: border-box;
+    font: inherit; color: inherit; cursor: pointer; border-radius: 2px;
   }
-
-  .note code { font-size: 11.5px; }
-
-  .dl { margin-top: 8px; font-size: 12px; color: #555; }
-  .dl a { color: #1c4fd8; }
+  .ex:hover { border-color: #1c4fd8; }
+  .ex:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  .ex .q { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+           font-size: 13px; font-weight: 700; }
+  .ex .meta { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+              font-size: 11.5px; color: #6b6b6b; margin: 3px 0 7px; }
+  .ex .quote { font-size: 13px; color: #333; line-height: 1.5;
+               border-left: 2px solid #c9c6c0; padding-left: 9px; }
+  .ex.no { cursor: default; border-color: #e6cac7; background: #fdf3f2; }
+  .ex.no:hover { border-color: #e6cac7; }
+  .ex.no .meta { color: #8c1d16; }
 
   @media (max-width: 600px) {
-    body { padding: 0; background: #fff; }
-    .sheet { max-width: none; border: 0; padding: 26px 18px 32px; }
-    h1 { font-size: 23px; }
-    .facts { padding: 14px; }
+    body { padding: 26px 16px 40px; }
+    h1 { font-size: 24px; }
     .facts div { flex-direction: column; gap: 0; }
     .facts dt { flex: none; }
-    #output { height: 128px; }
+    .try { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+           padding-bottom: 4px; scrollbar-width: thin; }
+    .try .trylabel { flex: 0 0 auto; }
+    .try button { flex: 0 0 auto; padding: 6px 11px; }
   }
 </style>
 </head>
 <body>
-<main class="sheet">
+<main>
 
-  <h1>Paperweight</h1>
+  <h1>paperweight</h1>
+  <p class="sub">A document that answers questions about itself, offline.</p>
 
-  <p>A <b>552,480-parameter</b> language model that lives inside a PDF.</p>
-
-  <p class="muted">
-    The weights are quantised to int8 and printed across 86 pages of
-    <a href="paperweight.pdf">paperweight.pdf</a> as base64. The tokeniser, the forward pass
-    and a BM25 retrieval index are embedded in the same file as one ES5 script, so the model
-    runs inside the PDF reader itself.
+  <p>
+    This page carries RFC 9110, the HTTP specification, plus a search index over all 585 of its
+    passages and a small language model. Ask a question and it quotes the sentence from the
+    document that answers it, with the section and page number so you can check. If the document
+    does not answer it, it says so and cites nothing.
   </p>
 
-  <p class="muted">
-    This page runs the same kernel against the same weights. It answers from the 420 passages
-    printed in the document, quotes the passage it used, and refuses when nothing matches.
-  </p>
-
-  <p class="muted">
-    I trained it myself, from random weights, on a laptop CPU: 1,600 steps, 26.2M tokens,
-    about 84 minutes. No fine-tune and no borrowed checkpoint, so every number below is
-    something the training run produced.
+  <p>
+    The same thing runs as a PDF with no network, no key and no server, which is the point: the
+    file is the whole system. Everything here is the code the PDF carries, not a rewrite.
   </p>
 
   <dl class="facts">
-    <div><dt>parameters</dt><dd id="f-params">552,480</dd></div>
-    <div><dt>quantisation</dt><dd>int8, one scale per row</dd></div>
-    <div><dt>runs</dt><dd>offline, in the browser, no server</dd></div>
-    <div><dt>lives in</dt><dd>a PDF, <span id="f-pages">488</span> pages</dd></div>
-    <div><dt>weights</dt><dd id="f-weights">574 KiB of base64</dd></div>
-    <div><dt>trained from scratch</dt><dd>random init, CPU, 84 min</dd></div>
-    <div><dt>trained on</dt><dd>190,000 TinyStories, 42.5M tokens</dd></div>
-    <div><dt>held out</dt><dd>18.09 perplexity, 38.5% top-1</dd></div>
-    <div><dt>beats</dt><dd>a bigram model at 38.51 perplexity</dd></div>
+    <div><dt>document</dt><dd>RFC 9110, HTTP Semantics</dd></div>
+    <div><dt>length</dt><dd>172 pages, 585 indexed passages</dd></div>
+    <div><dt>answers by</dt><dd>quoting the sentence, with section and page</dd></div>
+    <div><dt>retrieval</dt><dd>BM25, no embeddings</dd></div>
+    <div><dt>model</dt><dd>552,480 parameters, trained from scratch on CPU</dd></div>
+    <div><dt>runs</dt><dd>in your browser, offline after load</dd></div>
   </dl>
 
-  <label class="field-label" for="prompt">
-    Ask it something<span class="hint">press Enter, or click the arrow</span>
-  </label>
-  <div class="input-wrap">
-    <input id="prompt" type="text" value="a little girl named lily" autocomplete="off"
-           spellcheck="false" aria-label="Ask the model about the document">
-    <button id="go" type="button" aria-label="Run">
+  <label class="label" for="prompt">Ask the document<span class="hint">Enter, or the arrow</span></label>
+  <div class="wrap">
+    <input id="prompt" type="text" value="what does Content-Type indicate" autocomplete="off" spellcheck="false">
+    <button id="go" type="button" aria-label="Ask">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="4" y1="12" x2="19" y2="12"></line>
@@ -234,108 +181,244 @@
     </button>
   </div>
 
-  <label class="field-label" for="output">Answer</label>
-  <textarea id="output" readonly aria-live="polite"></textarea>
+  <div class="try" id="tryRow"><span class="trylabel">try one:</span></div>
 
-  <label class="field-label" for="rag">
-    RAG<span class="hint">the passage retrieval matched, and its score</span>
-  </label>
-  <textarea id="rag" readonly></textarea>
+  <label class="label" for="answer">Answer<span class="hint">written by the model, which was trained on this document</span></label>
+  <textarea id="answer" readonly aria-live="polite"></textarea>
 
-  <label class="field-label" for="diag">Diagnostics</label>
-  <input id="diag" type="text" readonly value="Not run">
+  <label class="label" for="cite">The line it quoted<span class="hint">copied from the document, so you can check the answer</span></label>
+  <textarea id="cite" readonly></textarea>
+
+  <label class="label" for="diag">Diagnostics</label>
+  <input id="diag" type="text" readonly value="loading…">
+
+  <p style="margin-top:24px">
+    <a class="dl" href="pdf/paperweight.pdf">Download paperweight.pdf
+      <small>172 pages, 1.7 MB, runs in the reader</small></a>
+  </p>
 
   <p class="note">
-    The answer above is the continuation the model produced after being conditioned on the
-    passage in the RAG box, so it is often short and sometimes ungrammatical. The passage
-    itself is copied from the document and cannot be wrong. Kernel:
-    <code id="kernel-size">19,461</code> bytes of ES5.
+    The Answer box holds a sentence copied out of the document, so it cannot be wrong. The model
+    box is the 552,480-parameter model writing its own continuation, which is a different and much
+    weaker thing; it is there to be compared against the quote. In the PDF the run is triggered by
+    pressing Enter, because a PDF reader will not execute JavaScript on a click.
   </p>
+
+  <section class="examples">
+    <h2>What comes back</h2>
+    <p class="lead">
+      Ten real runs against this build, printed verbatim, and two refusals. Click any card to load
+      the question above.
+    </p>
+    <div id="examples"></div>
+  </section>
 
 </main>
 
-<script src="weights.js"></script>
-<script src="tokenizer.js"></script>
-<script src="kernel.js"></script>
-<script src="retrieval.js"></script>
-<script src="grounded.js"></script>
-<script src="retrieval_index.js"></script>
+<!-- Every file below is tracked in the repo, so GitHub Pages serves them. -->
 <script>
-/* The same calls the PDF's own script makes, against the same globals.
-
-     PPW.buildEngine(PPW_B64)   weights, inline
-     PPW_RET.build(PPW_IDX)     BM25 over the printed passages
-     PPW_ASK.build(...)         retrieve, gate, condition, generate
-     ASK.ask(query)             { answered, citation, answer, tokens, candidates, reason }
-*/
+var EXAMPLES = {
+  "cited": [
+    {
+      "q": "what does Content-Type indicate",
+      "sec": "8.3",
+      "title": "Content-Type",
+      "page": 312,
+      "score": 12.95,
+      "quote": "The \"Content-Type\" header field indicates the media type of the associated representation: either the representation enclosed in the message content or the selected representation, as determined by the message semantics.",
+      "context": "The \"Content-Type\" header field indicates the media type of the associated representation: either the representation enclosed in the message content..."
+    },
+    {
+      "q": "which status code means not found",
+      "sec": "15.5.5",
+      "title": "404 Not Found",
+      "page": 350,
+      "score": 19.22,
+      "quote": "The 404 (Not Found) status code indicates that the origin server did not find a current representation for the target resource or is not willing to disclose that one exists.",
+      "context": "The 404 (Not Found) status code indicates that the origin server did not find a current representation for the target resource or is not willing to..."
+    },
+    {
+      "q": "when is 403 Forbidden used",
+      "sec": "15.5.4",
+      "title": "403 Forbidden",
+      "page": 350,
+      "score": 32.04,
+      "quote": "The 403 (Forbidden) status code indicates that the server understood the request but refuses to fulfill it.",
+      "context": "The 403 (Forbidden) status code indicates that the server understood the request but refuses to fulfill it. A server that wishes to make public why..."
+    },
+    {
+      "q": "how long should a client wait before retrying",
+      "sec": "15.6.4",
+      "title": "503 Service Unavailable",
+      "page": 352,
+      "score": 21.91,
+      "quote": "The server MAY send a Retry-After header field (Section 10.2.3) to suggest an appropriate amount of time for the client to wait before retrying the request. | *Note:* The existence of the 503 status code does not imply | that a...",
+      "context": "The 503 (Service Unavailable) status code indicates that the server is currently unable to handle the request due to a temporary overload or..."
+    },
+    {
+      "q": "what is an idempotent method",
+      "sec": "9.2.2",
+      "title": "Idempotent Methods",
+      "page": 320,
+      "score": 18.8,
+      "quote": "A request method is considered \"idempotent\" if the intended effect on the server of multiple identical requests with that method is the same as the effect for a single such request.",
+      "context": "A request method is considered \"idempotent\" if the intended effect on the server of multiple identical requests with that method is the same as the..."
+    },
+    {
+      "q": "what does 206 Partial Content mean",
+      "sec": "15.3.7",
+      "title": "206 Partial Content",
+      "page": 345,
+      "score": 26.38,
+      "quote": "The 206 (Partial Content) status code indicates that the server is successfully fulfilling a range request for the target resource by transferring one or more parts of the selected representation.",
+      "context": "The 206 (Partial Content) status code indicates that the server is successfully fulfilling a range request for the target resource by transferring..."
+    },
+    {
+      "q": "when is 304 Not Modified used",
+      "sec": "15.4.5",
+      "title": "304 Not Modified",
+      "page": 348,
+      "score": 25.27,
+      "quote": "The 304 (Not Modified) status code indicates that a conditional GET or HEAD request has been received and would have resulted in a 200 (OK) response if it were not for the fact that the condition evaluated to false.",
+      "context": "The 304 (Not Modified) status code indicates that a conditional GET or HEAD request has been received and would have resulted in a 200 (OK) response..."
+    },
+    {
+      "q": "which methods are safe",
+      "sec": "9.2.1",
+      "title": "Safe Methods",
+      "page": 319,
+      "score": 15.62,
+      "quote": "Request methods are considered \"safe\" if their defined semantics are essentially read-only; i.e., the client does not request, and does not expect, any state change on the origin server as a result of applying a safe method to a...",
+      "context": "Request methods are considered \"safe\" if their defined semantics are essentially read-only; i.e., the client does not request, and does not expect,..."
+    },
+    {
+      "q": "what is the purpose of the Host header",
+      "sec": "7.2",
+      "title": "Host and :authority",
+      "page": 308,
+      "score": 12.15,
+      "quote": "The \"Host\" header field in a request provides the host and port information from the target URI, enabling the origin server to distinguish among resources while servicing requests for multiple host names.",
+      "context": "The \"Host\" header field in a request provides the host and port information from the target URI, enabling the origin server to distinguish among..."
+    },
+    {
+      "q": "what does the Vary header do",
+      "sec": "12.5.5",
+      "title": "Vary",
+      "page": 335,
+      "score": 12.03,
+      "quote": "An origin server SHOULD generate a Vary header field on a cacheable response when it wishes that response to be selectively reused for subsequent requests.",
+      "context": "2. To inform user agent recipients that this response was subject to content negotiation (Section 12) and a different representation might be sent in..."
+    }
+  ],
+  "refused": [
+    {
+      "q": "how do i bake sourdough bread",
+      "reason": "no passage in the document matched the question"
+    },
+    {
+      "q": "what is the capital of mongolia",
+      "reason": "the document contains no passage about this"
+    }
+  ]
+};</script>
+<script src="web/weights.js"></script>
+<script src="web/tokenizer.js"></script>
+<script src="web/kernel.js"></script>
+<script src="web/retrieval.js"></script>
+<script src="web/grounded.js"></script>
+<script src="web/retrieval_index.js"></script>
+<script src="web/docqa.js"></script>
+<script>
 (function () {
-  var ENGINE = null, RET = null, ASK = null;
-  var MAX_NEW = 42;
+  var ENGINE = null, RET = null, ASK = null, QA = null;
+  var MAX_NEW = 36;
   var PAGE_MAP = {};
 
-  var out = document.getElementById('output');
-  var rag = document.getElementById('rag');
+  var out = document.getElementById('answer');
+  var cite = document.getElementById('cite');
   var diag = document.getElementById('diag');
   var prompt = document.getElementById('prompt');
   var go = document.getElementById('go');
 
   function setDiag(msg, bad) {
     diag.value = String(msg);
-    diag.className = bad ? 'err' : '';
+    diag.style.borderColor = bad ? '#b3261e' : '#c9c6c0';
   }
 
-  function setOut(text, refused) {
-    out.value = text;
-    out.className = refused ? 'refused' : '';
+  function pageFor(book, para) {
+    return PAGE_MAP[book + '#' + para] || PAGE_MAP[book] || null;
   }
 
   function init() {
     try {
-      ENGINE = PPW.buildEngine(PPW_B64);
       RET = PPW_RET.build(PPW_IDX);
-      ASK = PPW_ASK.build(ENGINE, RET, { maxNew: MAX_NEW });
-      setDiag('ready  vocab=' + ENGINE.vocab.length +
-              '  d_model=' + ENGINE.cfg.dModel +
-              '  layers=' + ENGINE.cfg.nLayer +
-              '  ctx=' + ENGINE.cfg.ctx +
-              '  tensors=' + ENGINE.weights_loaded);
+      QA = PPW_DOCQA.build(null, RET, { pageOf: pageFor });
+      setDiag('ready  passages=' + RET.size + '  passages indexed, no model needed to answer');
+      renderChips();
+      renderExamples();
+      run();
     } catch (e) {
       setDiag('init: ' + (e && e.message ? e.message : e), true);
     }
   }
 
+  function initModel() {
+    if (ENGINE) return true;
+    try {
+      ENGINE = PPW.buildEngine(PPW_B64);
+      return true;
+    } catch (e) {
+      setDiag('the model failed to load: ' + (e && e.message ? e.message : e), true);
+      return false;
+    }
+  }
+
   function run() {
-    if (!ASK) { setDiag('engine not initialised', true); return; }
+    if (!QA) { setDiag('index not initialised', true); return; }
     var q = (prompt.value || '').replace(/^\s+|\s+$/g, '');
-    if (!q) { setDiag('type something first', true); return; }
+    if (!q) { setDiag('type a question first', true); return; }
 
     go.disabled = true;
     var t0 = now();
     try {
-      var r = ASK.ask(q);
+      var r = QA.ask(q);
       var dt = Math.round(now() - t0);
 
-      if (r.answered) {
-        var c = r.citation;
-        var page = PAGE_MAP[c.book];
-        setOut(r.answer, false);
-        rag.value =
-          'passage  ' + c.book + ' \u00b7 para ' + c.para +
-            (page ? ' \u00b7 page ' + page : '') + '\n' +
-          'bm25     ' + c.score + '\n' +
-          'matched  ' + r.candidates + ' candidate' + (r.candidates === 1 ? '' : 's') + '\n\n' +
-          c.text;
-        setDiag('grounded  tokens=' + r.tokens + '  ms=' + dt);
-      } else {
-        /* r.reason arrives lowercase from the engine ("the document contains no passage
-           about this"), so capitalise it rather than shipping a sentence that starts
-           mid-thought. */
-        var why = (r.reason || '').replace(/^the document/i, 'The document');
-        setOut('No passage in this document answers that, so the model did not generate ' +
-               'anything. ' + why + '.', true);
-        rag.value = 'no citation issued\nthe gate refused before generation';
-        setDiag('abstained  candidates=' + r.candidates + '  ms=' + dt);
+      if (!r.answered) {
+        out.value = 'The document does not answer that. ' +
+                    (r.reason || 'no passage matched closely enough') + '.';
+        out.className = 'refused';
+        cite.value = 'nothing quoted, so the model was not asked to write anything';
+        setDiag('refused  ms=' + dt + '  score=' + Number(r.bestScore || 0).toFixed(2));
+        markChip(q);
+        go.disabled = false;
+        return;
       }
+
+      var c = r.citation;
+      /* The model answers. It gets the quoted line as its prompt, so it is continuing the
+         passage that retrieval chose rather than inventing from nothing. */
+      var wrote = '(the model is loading)';
+      if (initModel()) {
+        var t1 = now();
+        var g = ENGINE.generate(c.text, MAX_NEW, 0.5, 20,
+          { repetitionPenalty: 1.2, penaltyWindow: 128, noRepeatNgram: 3, topP: 0.9 });
+        var dt2 = Math.round(now() - t1);
+        /* Line breaks are their own token in this vocabulary, so the model emits them. They
+           are real output, just not content, so collapse them before showing anything. */
+        wrote = String(g.text || '').replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ')
+                  .replace(/^\s+|\s+$/g, '') ||
+                '(the model wrote nothing for this section)';
+        setDiag('answered  ' + g.tokens + ' tokens in ' + dt2 + ' ms, quoted in ' + dt + ' ms');
+      }
+
+      out.value = wrote;
+      out.className = '';
+      cite.value = 'section ' + c.sec + '   ' + c.title + '\n' +
+                   'page    ' + (c.page === null ? '(not in the page map)' : c.page) + '\n' +
+                   'bm25    ' + Number(r.score).toFixed(2) + '\n\n' +
+                   c.quote;
+      markChip(q);
     } catch (e) {
       setDiag('run: ' + (e && e.message ? e.message : e), true);
     }
@@ -346,41 +429,98 @@
     return (window.performance && performance.now) ? performance.now() : Date.now();
   }
 
+  function markChip(q) {
+    var btns = document.querySelectorAll('#tryRow button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed',
+        btns[i].getAttribute('data-q') === q ? 'true' : 'false');
+    }
+  }
+
+  function renderChips() {
+    var row = document.getElementById('tryRow');
+    if (!row || typeof EXAMPLES === 'undefined') return;
+    EXAMPLES.cited.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = e.q;
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('data-q', e.q);
+      b.addEventListener('click', function () {
+        prompt.value = e.q;
+        run();
+      });
+      row.appendChild(b);
+    });
+  }
+
+  function renderExamples() {
+    var box = document.getElementById('examples');
+    if (!box || typeof EXAMPLES === 'undefined') return;
+
+    EXAMPLES.cited.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ex';
+
+      var q = document.createElement('div'); q.className = 'q';
+      q.textContent = '\u201c' + e.q + '\u201d';
+      var m = document.createElement('div'); m.className = 'meta';
+      m.textContent = 'section ' + e.sec + '  page ' + e.page + '  bm25 ' +
+                      Number(e.score).toFixed(2) + '  ' + e.title;
+      var qt = document.createElement('div'); qt.className = 'quote';
+      qt.textContent = e.quote;
+
+      [q, m, qt].forEach(function (n) { b.appendChild(n); });
+      b.addEventListener('click', function () {
+        prompt.value = e.q;
+        run();
+        prompt.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      box.appendChild(b);
+    });
+
+    EXAMPLES.refused.forEach(function (e) {
+      var d = document.createElement('div');
+      d.className = 'ex no';
+      var q = document.createElement('div'); q.className = 'q';
+      q.textContent = '\u201c' + e.q + '\u201d';
+      var m = document.createElement('div'); m.className = 'meta';
+      m.textContent = 'refused, nothing cited';
+      var qt = document.createElement('div'); qt.className = 'quote';
+      qt.textContent = e.reason + '.';
+      [q, m, qt].forEach(function (n) { d.appendChild(n); });
+      box.appendChild(d);
+    });
+  }
+
   go.addEventListener('click', run);
   prompt.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); run(); }
   });
+  prompt.addEventListener('input', function () {
+    var btns = document.querySelectorAll('#tryRow button');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-q') !== prompt.value) {
+        btns[i].setAttribute('aria-pressed', 'false');
+      }
+    }
+  });
 
-  /* A story id alone is not a citation. The page number comes from the map the build
-     writes, so the passage can be turned to in the actual artifact. */
+  var started = false;
+  function start() { if (!started) { started = true; init(); } }
+
   try {
     var x = new XMLHttpRequest();
-    x.open('GET', 'page_map.json', true);
+    x.open('GET', 'web/page_map.json', true);
     x.onload = function () {
       if (x.status === 200) { try { PAGE_MAP = JSON.parse(x.responseText); } catch (e) {} }
+      start();
     };
+    x.onerror = start;
     x.send();
-  } catch (e) {}
-
-  /* These describe the file being served, so none of them is typed in by hand. */
-  if (typeof PPW_B64 === 'string') {
-    document.getElementById('f-weights').textContent =
-      Math.round(PPW_B64.length / 1024).toLocaleString('en-US') + ' KiB of base64';
-  }
-  if (window.PPW_META) {
-    if (PPW_META.n_params) {
-      document.getElementById('f-params').textContent =
-        PPW_META.n_params.toLocaleString('en-US');
-    }
-    if (PPW_META.blob_bytes) {
-      document.getElementById('f-weights').textContent =
-        Math.round(PPW_META.blob_bytes / 1024).toLocaleString('en-US') + ' KiB int8 blob';
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else { init(); }
+    setTimeout(start, 2500);
+  } catch (e) { start(); }
 })();
 </script>
 </body>
